@@ -1,8 +1,20 @@
-Options -Indexes
+Options -Indexes -MultiViews
 RewriteEngine On
-RewriteRule ^$ /react-hotel-management-system/frontend/react/dist/ [R=302,L]
-RewriteRule ^(?:\.git|backend|vendor)(?:/|$) - [F,L,NC]
+RewriteBase /react-hotel-management-system/
 
-<FilesMatch "^(?:\.env(?:\..*)?|composer\.(?:json|lock|phar|bat))$">
-    Require all denied
-</FilesMatch>
+# Protect backend files, local configuration and development state.
+RewriteRule (^|/)\. - [F,END]
+RewriteRule ^(?:backend|vendor)(?:/|$) - [F,END,NC]
+
+# PHP is served only through the existing API router.
+RewriteRule ^api/v1(?:/|$) - [L]
+RewriteRule \.php(?:[./]|$) - [R=404,END,NC]
+RewriteRule ^frontend/uploads(?:/|$) - [END]
+
+# Keep previously issued React URLs working under the canonical application base.
+RewriteRule ^frontend/react/dist(?:/(.*))?$ /react-hotel-management-system/$1 [R=302,END]
+RewriteRule ^frontend/react(?:/|$) - [F,END,NC]
+RewriteRule ^(?:composer\.(?:json|lock|phar|bat)|composer)$ - [F,END,NC]
+
+RewriteRule ^(assets/.+|favicon\.svg)$ frontend/react/dist/$1 [END]
+RewriteRule ^ frontend/react/dist/index.html [END]

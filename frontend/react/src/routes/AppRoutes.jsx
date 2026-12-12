@@ -29,7 +29,7 @@ import { AdminLoginPage, AdminSessionRoutes, ProtectedAdminRoutes } from '../adm
 
 export default function AppRoutes() {
   return (
-    <BrowserRouter basename={import.meta.env.DEV ? '/' : '/react-hotel-management-system/frontend/react/dist'}>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route element={<PublicSiteLayout />}>
           <Route index element={<HomePage />} />

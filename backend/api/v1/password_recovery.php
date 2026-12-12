@@ -35,7 +35,7 @@ function configuredResetPage(): ?string
     return $url;
 }
 
-function sendRecoveryLink(mysqli $db, string $email): void
+function sendRecoveryLink(mysqli $db, string $email, BrevoMailService $mailer = new BrevoMailService()): void
 {
     $issued = bookingTransaction($db, function () use ($db, $email): array {
         $customer = bookingQuery($db, "SELECT id, email FROM users WHERE email=? AND role='user' AND status='active' FOR UPDATE",
@@ -61,7 +61,7 @@ function sendRecoveryLink(mysqli $db, string $email): void
             error_log('Password recovery email skipped because the reset page URL is not configured.');
             return;
         }
-        (new BrevoMailService())->sendPasswordReset($issued['email'], $page . '#token=' . $issued['token'], RECOVERY_LINK_MINUTES);
+        $mailer->sendPasswordReset($issued['email'], $page . '#token=' . $issued['token'], RECOVERY_LINK_MINUTES);
     }
 }
 

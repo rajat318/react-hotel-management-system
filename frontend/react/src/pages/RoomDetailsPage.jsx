@@ -111,7 +111,7 @@ export default function RoomDetailsPage() {
                 <Button type="submit" className="room-booking-submit">Proceed to Checkout</Button>
               </form>
             ) : (
-              <div className="room-login-prompt"><p>Please login to book this room</p><Button to="/login" state={{ from: `/rooms/${room.id}` }} className="room-booking-submit">Login to Book</Button><p className="room-register-prompt">Don't have an account? <Link to="/register">Register</Link></p></div>
+              <div className="room-login-prompt"><p>Please login to book this room</p><Button to="/login" state={{ from: '/rooms/' + room.id + (query.size ? '?' + query.toString() : '') }} className="room-booking-submit">Login to Book</Button><p className="room-register-prompt">Don't have an account? <Link to="/register">Register</Link></p></div>
             )}
           </div>
         </aside>
