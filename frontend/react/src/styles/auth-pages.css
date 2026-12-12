@@ -15,6 +15,34 @@
 }
 
 .auth-card-register { width: min(100%, 480px); padding: 40px; }
+.customer-layout:has(.auth-page-register) .customer-header { position: relative; }
+.auth-page-register { grid-template-columns: minmax(0, 1fr); }
+.register-secret { position: relative; }
+.auth-card-register .form-group .register-secret input { padding-right: 46px; }
+.register-secret button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  width: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dark2);
+  cursor: pointer;
+}
+.register-secret button:hover { background: rgb(201 168 76 / 15%); }
+.register-secret button:focus-visible { outline: 2px solid var(--dark); }
+.auth-card-register small {
+  display: block;
+  margin-top: 6px;
+  color: #565656;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.auth-card-register .register-error { color: #a12525; }
+.auth-card-register input[aria-invalid="true"] { border-color: #a12525; }
 .auth-logo { display: block; margin-bottom: 8px; color: var(--gold); font-family: var(--font-heading); font-size: 1.6rem; text-align: center; }
 .auth-subtitle { margin: 0 0 28px; color: #888; font-size: .9rem; text-align: center; }
 .auth-alert { margin-bottom: 20px; }

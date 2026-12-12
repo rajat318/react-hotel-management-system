@@ -1,0 +1,79 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { password } from '../validation.js'
+import { app } from '../app.js'
+
+const server = app.listen(0, '127.0.0.1')
+let browser
+try {
+  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const page = await browser.newPage()
+  page.setDefaultTimeout(4000)
+  await page.route('https://**/*', route => route.abort())
+  const submitted = []
+  // Capture valid submissions without creating customer records.
+  await page.route('**/api/v1/auth/register', route => {
+    submitted.push(route.request().postDataJSON())
+    return route.fulfill({ status: 201, json: { success: true, data: {} } })
+  })
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    await page.goto('http://127.0.0.1:' + server.address().port + '/register')
+    const card = page.locator('.auth-card-register')
+    await card.waitFor()
+    const checkLayout = async () => {
+      const nav = await page.locator('.navbar').boundingBox()
+      const box = await card.boundingBox()
+      assert.ok(box.y > nav.y + nav.height, 'Navbar overlaps card at ' + width)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width)
+    }
+    await checkLayout()
+    const first = card.locator('#register-password')
+    const repeat = card.locator('#register-confirm-password')
+    const submit = card.locator('[type=submit]')
+    assert.match(await card.locator('#password-hint').innerText(), /15 characters/)
+    await submit.click()
+    await checkLayout()
+    assert.equal(await card.locator('.register-error').count(), 4)
+    await card.locator('[name=name]').fill('Demo Guest')
+    await card.locator('[name=email]').fill('demo@example.invalid')
+    await first.fill('a'.repeat(15))
+    await repeat.fill('different')
+    await card.getByRole('button', { name: 'Show password', exact: true }).click()
+    assert.equal(await first.getAttribute('type'), 'text')
+    assert.equal(await repeat.getAttribute('type'), 'password')
+    await card.getByRole('button', { name: 'Show password confirmation' }).click()
+    await card.getByRole('button', { name: 'Hide password', exact: true }).click()
+    assert.equal(await first.getAttribute('type'), 'password')
+    assert.equal(await repeat.getAttribute('type'), 'text')
+    await submit.click()
+    await card.getByText('Passwords do not match.').waitFor()
+    const emoji = String.fromCodePoint(0x1f600)
+    for (const value of [' '.repeat(15), 'a'.repeat(14), emoji.repeat(14), 'a'.repeat(73), emoji.repeat(19)]) {
+      assert.throws(() => password(value), { code: 'WEAK_PASSWORD' })
+      await first.fill(value)
+      await repeat.fill(value)
+      await submit.click()
+      await card.locator('#register-password-error').waitFor()
+      await checkLayout()
+    }
+    assert.equal(submitted.length, 0)
+    const valid = width === 320 ? emoji.repeat(18) : 'a'.repeat(15)
+    await first.fill(valid)
+    await repeat.fill(valid)
+    await submit.click()
+    await card.locator('.alert-success').waitFor()
+    assert.equal(submitted.length, 1)
+    const body = submitted.pop()
+    assert.equal(password(body.password), valid)
+    assert.equal(body.confirm_password, valid)
+    assert.equal(await repeat.getAttribute('type'), 'password')
+    assert.equal(await first.inputValue(), '')
+    console.log('Registration passed at', width)
+  }
+} finally {
+  await browser?.close()
+  server.close()
+  const { pool } = await import('../database/db.js')
+  await pool.end()
+}

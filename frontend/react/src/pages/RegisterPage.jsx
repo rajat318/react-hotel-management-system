@@ -3,7 +3,53 @@ import { Link } from 'react-router'
 import Button from '../components/Button.jsx'
 import { apiRequest } from '../services/api.js'
 
+function passwordError(value) {
+  if (!value.trim()) return 'Enter a password that is not blank.'
+  if (value.includes('\0')) return 'Remove the null character from your password.'
+  if ([...value].length < 15) return 'Your password needs at least 15 characters.'
+  if (new TextEncoder().encode(value).length > 72) {
+    return 'Use at most 72 bytes. Some characters, such as emoji, use several bytes.'
+  }
+  return ''
+}
+
+function PasswordField({ confirm = false, error, visible, onToggle }) {
+  const id = confirm ? 'register-confirm-password' : 'register-password'
+  const label = confirm ? 'Confirm Password' : 'Password'
+  return (
+    <div className="form-group">
+      <label htmlFor={id}>{label}</label>
+      <div className="register-secret">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          name={confirm ? 'confirm_password' : 'password'}
+          autoComplete="new-password"
+          spellCheck={false}
+          autoCapitalize="none"
+          required
+          placeholder={confirm ? 'Repeat password' : 'Enter password'}
+          aria-invalid={!!error}
+          aria-describedby={error ? id + '-error' : confirm ? undefined : 'password-hint'}
+        />
+        <button type="button" onClick={onToggle} aria-controls={id}
+          aria-label={(visible ? 'Hide ' : 'Show ') + (confirm ? 'password confirmation' : 'password')}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+            {visible && <path d="M3 3L21 21" />}
+          </svg>
+        </button>
+      </div>
+      {!confirm && <small id="password-hint">At least 15 characters.</small>}
+      {error && <small id={id + '-error'} className="register-error" role="alert">{error}</small>}
+    </div>
+  )
+}
+
 export default function RegisterPage() {
+  const [visible, setVisible] = useState({})
+  const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -16,14 +62,22 @@ export default function RegisterPage() {
     const fields = new FormData(form)
     const password = String(fields.get('password') || '')
     const confirmation = String(fields.get('confirm_password') || '')
-    if (password !== confirmation) {
-      setError('Passwords do not match.')
-      form.elements.confirm_password.focus()
-      return
+    const invalid = {}
+    const name = fields.get('name').trim()
+    const email = fields.get('email').trim()
+    if (!name || [...name].length > 100) invalid.name = 'Enter your name using 1 to 100 characters.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || [...email].length > 150 || form.elements.email.validity.typeMismatch) {
+      invalid.email = 'Enter a valid email address of up to 150 characters.'
     }
-    if ([...password].length < 15 || new TextEncoder().encode(password).length > 72 || !password.trim()) {
-      setError('Use at least 15 characters and at most 72 bytes, with some non-space characters.')
-      form.elements.password.focus()
+    if ([...fields.get('phone').trim()].length > 20) invalid.phone = 'Use at most 20 characters for your phone number.'
+    const problem = passwordError(password)
+    if (problem) invalid.password = problem
+    if (!confirmation) invalid.confirm_password = 'Repeat your password.'
+    else if (password !== confirmation) invalid.confirm_password = 'Passwords do not match.'
+    setErrors(invalid)
+    const first = Object.keys(invalid)[0]
+    if (first) {
+      form.elements[first].focus()
       return
     }
 
@@ -40,6 +94,7 @@ export default function RegisterPage() {
         },
       })
       setSuccess(response?.data?.message || 'Account created successfully. You can now sign in.')
+      setVisible({})
       form.reset()
     } catch (requestError) {
       if (requestError.code === 'EMAIL_EXISTS') setError('Email already registered.')
@@ -57,28 +112,38 @@ export default function RegisterPage() {
         <p className="auth-subtitle">Create your account</p>
         {error && <div className="alert alert-danger auth-alert" role="alert">{error}</div>}
         {success && <div className="alert alert-success auth-alert" role="status">{success} <Link to="/login">Login now</Link></div>}
-        <form onSubmit={submitRegistration}>
+        <form noValidate onSubmit={submitRegistration} onChange={({ target }) => {
+          setError('')
+          setSuccess('')
+          setErrors(previous => ({
+            ...previous,
+            [target.name]: '',
+            ...(target.name === 'password' && { confirm_password: '' }),
+          }))
+        }}>
           <div className="form-group">
             <label htmlFor="register-name">Full Name</label>
-            <input id="register-name" type="text" name="name" autoComplete="name" required placeholder="John Doe" />
+            <input id="register-name" type="text" name="name" autoComplete="name" required placeholder="John Doe"
+              aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-error" : undefined} />
+            {errors.name && <small id="name-error" className="register-error" role="alert">{errors.name}</small>}
           </div>
           <div className="form-group">
             <label htmlFor="register-email">Email Address</label>
-            <input id="register-email" type="email" name="email" autoComplete="email" required placeholder="you@example.com" />
+            <input id="register-email" type="email" name="email" autoComplete="email" required placeholder="you@example.com"
+              aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} />
+            {errors.email && <small id="email-error" className="register-error" role="alert">{errors.email}</small>}
           </div>
           <div className="form-group">
             <label htmlFor="register-phone">Phone Number</label>
-            <input id="register-phone" type="tel" name="phone" autoComplete="tel" placeholder="+91 9876543210" />
+            <input id="register-phone" type="tel" name="phone" autoComplete="tel" placeholder="+91 9876543210"
+              aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "phone-error" : undefined} />
+            {errors.phone && <small id="phone-error" className="register-error" role="alert">{errors.phone}</small>}
           </div>
           <div className="auth-password-grid">
-            <div className="form-group">
-              <label htmlFor="register-password">Password</label>
-              <input id="register-password" type="password" name="password" autoComplete="new-password" minLength={15} maxLength={72} required placeholder="At least 15 characters" />
-            </div>
-            <div className="form-group">
-              <label htmlFor="register-confirm-password">Confirm Password</label>
-              <input id="register-confirm-password" type="password" name="confirm_password" autoComplete="new-password" minLength={15} maxLength={72} required placeholder="Repeat password" />
-            </div>
+            <PasswordField error={errors.password} visible={visible.password}
+              onToggle={() => setVisible({ ...visible, password: !visible.password })} />
+            <PasswordField confirm error={errors.confirm_password} visible={visible.confirm}
+              onToggle={() => setVisible({ ...visible, confirm: !visible.confirm })} />
           </div>
           <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Creating Account…' : 'Create Account'}</Button>
         </form>
