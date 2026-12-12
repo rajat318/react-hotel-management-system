@@ -34,3 +34,20 @@
   .auth-card, .auth-card-register { padding: 32px 24px; }
   .auth-password-grid { grid-template-columns: 1fr; gap: 0; }
 }
+
+.auth-recovery-title {
+  color: var(--dark);
+  font-size: clamp(1.65rem, 4vw, 2rem);
+  margin: 0.6rem 0 0.5rem;
+  text-align: center;
+}
+
+.auth-recovery-link {
+  margin: 0 0 1rem;
+  text-align: end;
+}
+
+.auth-recovery-link a {
+  color: var(--dark2);
+  text-decoration: underline;
+}

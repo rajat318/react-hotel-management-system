@@ -1,6 +1,6 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^$ frontend/react/dist/ [R=302,L]
+RewriteRule ^$ /react-hotel-management-system/frontend/react/dist/ [R=302,L]
 RewriteRule ^(?:\.git|backend|vendor)(?:/|$) - [F,L,NC]
 
 <FilesMatch "^(?:\.env(?:\..*)?|composer\.(?:json|lock|phar|bat))$">

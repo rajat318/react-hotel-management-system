@@ -5,18 +5,6 @@ class BrevoMailService
 {
     public function sendBookingConfirmation(array $booking): bool
     {
-        require_once __DIR__ . '/../config/environment.php';
-        $apiKey = projectEnv('BREVO_API_KEY');
-        $senderEmail = projectEnv('BREVO_SENDER_EMAIL');
-
-        if (!is_string($apiKey) || trim($apiKey) === '' || !is_string($senderEmail) || !filter_var($senderEmail, FILTER_VALIDATE_EMAIL)) {
-            return false;
-        }
-
-        if (!function_exists('curl_init') || !filter_var($booking['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
-            return false;
-        }
-
         $hotelName = (string) ($booking['hotel_name'] ?? 'Hotel Management System');
         $escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<!doctype html><html><body style="margin:0;background:#f5f3ef;font-family:Arial,sans-serif;color:#242424">'
@@ -34,16 +22,46 @@ class BrevoMailService
             . '</table><p style="margin-top:28px">Thank you for choosing ' . $escape($hotelName) . '.</p>'
             . '<p>Regards,<br>' . $escape($hotelName) . '</p></div></div></body></html>';
 
-        $payload = json_encode([
-            'sender' => ['name' => $hotelName, 'email' => $senderEmail],
-            'to' => [['email' => $booking['email'], 'name' => $booking['name']]],
-            'subject' => 'Booking confirmed - #' . (int) $booking['id'],
-            'htmlContent' => $html,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $this->sendTransactionalEmail(
+            $hotelName,
+            ['email' => $booking['email'], 'name' => $booking['name']],
+            'Booking confirmed - #' . (int) $booking['id'],
+            $html
+        );
+    }
 
-        if ($payload === false) {
+    public function sendPasswordReset(string $email, string $resetUrl, int $expiresInMinutes): bool
+    {
+        $url = htmlspecialchars($resetUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = '<h1>Reset your password</h1><p>Use this link to choose a new password for your Grand Azure Hotel account.</p>'
+            . '<p><a href="' . $url . '" rel="noreferrer">Reset password</a></p>'
+            . '<p>This link expires in ' . $expiresInMinutes . ' minutes and can be used once.</p>'
+            . '<p>If you did not request a reset, you can ignore this message.</p>';
+
+        return $this->sendTransactionalEmail(
+            'Grand Azure Hotel',
+            ['email' => $email, 'contactPixelTrackingConsent' => false],
+            'Reset your Grand Azure Hotel password',
+            $html
+        );
+    }
+
+    private function sendTransactionalEmail(string $senderName, array $recipient, string $subject, string $html): bool
+    {
+        require_once __DIR__ . '/../config/environment.php';
+        $apiKey = projectEnv('BREVO_API_KEY');
+        $senderEmail = projectEnv('BREVO_SENDER_EMAIL');
+        if (trim($apiKey) === '' || !filter_var($senderEmail, FILTER_VALIDATE_EMAIL)
+            || !filter_var($recipient['email'] ?? '', FILTER_VALIDATE_EMAIL) || !function_exists('curl_init')) {
             return false;
         }
+
+        $payload = json_encode([
+            'sender' => ['email' => $senderEmail, 'name' => $senderName],
+            'to' => [$recipient],
+            'subject' => $subject,
+            'htmlContent' => $html,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $curl = curl_init('https://api.brevo.com/v3/smtp/email');
         if ($curl === false) {
@@ -63,27 +81,14 @@ class BrevoMailService
             CURLOPT_TIMEOUT => 15,
         ]);
         $response = curl_exec($curl);
-        $curlError = curl_error($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
-        if ($status >= 200 && $status < 300 && $response !== false) {
-            error_log('Brevo HTTP status: ' . $status . '; Brevo result: accepted');
-            return true;
+        // Provider diagnostics may echo the email content, so log status only.
+        if ($response === false || $status < 200 || $status >= 300) {
+            error_log('Brevo transactional email failed with HTTP status ' . $status . '.');
+            return false;
         }
-
-        $responseData = is_string($response) ? json_decode($response, true) : null;
-        $apiMessage = is_array($responseData) && is_string($responseData['message'] ?? null)
-            ? $responseData['message']
-            : '';
-        $diagnostic = $apiMessage !== '' ? $apiMessage : ($curlError !== '' ? $curlError : 'Brevo returned an unsuccessful response.');
-        $diagnostic = str_replace([$apiKey, $senderEmail, (string) ($booking['email'] ?? '')], '[redacted]', $diagnostic);
-        $diagnostic = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email redacted]', $diagnostic);
-        $diagnostic = preg_replace('/\b(api[-_ ]?key|authorization|password|secret|token)\b\s*[:=]\s*[^\s,;]+/i', '$1=[redacted]', $diagnostic);
-        $diagnostic = preg_replace('/[\x00-\x1F\x7F]/', ' ', $diagnostic);
-        $diagnostic = substr(trim((string) $diagnostic), 0, 240);
-        error_log('Brevo HTTP status: ' . $status . '; Brevo error: ' . ($diagnostic !== '' ? $diagnostic : 'Brevo returned an unsuccessful response.'));
-
-        return false;
+        return true;
     }
 }

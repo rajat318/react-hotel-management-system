@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 
-function apiResponse(int $status, array $body, array $headers = []): void
+function apiResponse(int $status, array $body, array $headers = [], ?callable $afterResponse = null): void
 {
     http_response_code($status);
     foreach ($headers as $name => $value) {
@@ -13,10 +13,34 @@ function apiResponse(int $status, array $body, array $headers = []): void
     }
 
     try {
-        echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $encoded = json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     } catch (JsonException $exception) {
         http_response_code(500);
         echo '{"success":false,"error":{"code":"INTERNAL_ERROR","message":"The request could not be completed."}}';
+        exit;
+    }
+
+    if ($afterResponse === null) {
+        echo $encoded;
+        exit;
+    }
+
+    // Delimit and flush the response before doing recovery work that could reveal account timing.
+    ignore_user_abort(true);
+    if (function_exists('apache_setenv')) apache_setenv('no-gzip', '1');
+    header('Content-Length: ' . strlen($encoded));
+    echo $encoded;
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } else {
+        if (ob_get_level() > 0) ob_flush();
+        flush();
+    }
+
+    try {
+        $afterResponse();
+    } catch (Throwable $error) {
+        error_log('Deferred API work failed.');
     }
     exit;
 }
@@ -58,6 +82,16 @@ if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
     if (!is_string($expectedToken) || $expectedToken === '' || !is_string($submittedToken) || !hash_equals($expectedToken, $submittedToken)) {
         apiError(403, 'CSRF_INVALID', 'The request token is missing or invalid.');
     }
+}
+
+require_once dirname(__DIR__, 2) . '/backend/api/v1/customer_session.php';
+if ($isAccountRoute || $isBookingRoute || $route === '/auth/session') {
+    validateCustomerSession();
+}
+
+if (in_array($route, ['/auth/forgot-password', '/auth/reset-password'], true)) {
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/password_recovery.php';
+    handlePasswordRecovery($route, $method);
 }
 
 if ($isAccountRoute) {
@@ -127,7 +161,7 @@ if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
     }
 
     if ($route === '/auth/logout') {
-        unset($_SESSION['user_id'], $_SESSION['user_name']);
+        clearCustomerSession();
         if (!session_regenerate_id(true)) {
             apiError(500, 'LOGOUT_FAILED', 'Could not safely end the customer session.');
         }
@@ -149,7 +183,7 @@ if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
             apiError(422, 'VALIDATION_ERROR', 'Enter a valid email address and password.');
         }
 
-        $statement = $connection->prepare("SELECT id, name, password FROM users WHERE email=? AND role='user' AND status='active' LIMIT 1");
+        $statement = $connection->prepare("SELECT id, name, password, password_version FROM users WHERE email=? AND role='user' AND status='active' LIMIT 1");
         if (!$statement) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
         $statement->bind_param('s', $email);
         if (!$statement->execute()) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
@@ -160,6 +194,7 @@ if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
         if (!session_regenerate_id(true)) apiError(500, 'LOGIN_FAILED', 'Could not safely start your customer session.');
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['user_name'] = (string) $user['name'];
+        $_SESSION['user_password_version'] = (int) $user['password_version'];
         apiResponse(200, ['success' => true, 'data' => [
             'message' => 'Sign-in successful.',
             'user' => ['id' => (int) $user['id'], 'name' => (string) $user['name']],

@@ -25,7 +25,7 @@ function bookingQuery(mysqli $db, string $sql, array $parameters = []): mysqli_r
 
 function bookingTransaction(mysqli $db, callable $work): array
 {
-    // A read after acquiring the room lock must see the previous writer's committed booking.
+    // Reads after taking row locks must see changes committed by prior transactions.
     bookingQuery($db, 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     if (!$db->begin_transaction()) {
         throw new RuntimeException('Could not start booking transaction.');

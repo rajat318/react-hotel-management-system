@@ -54,6 +54,7 @@ export default function LoginPage() {
             <label htmlFor="login-password">Password</label>
             <input id="login-password" type="password" name="password" autoComplete="current-password" required placeholder="Enter your password" />
           </div>
+          <div className="auth-recovery-link"><Link to="/forgot-password">Forgot Password?</Link></div>
           <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing In…' : 'Sign In'}</Button>
         </form>
         <p className="auth-switch">Don't have an account? <Link to="/register">Register</Link></p>

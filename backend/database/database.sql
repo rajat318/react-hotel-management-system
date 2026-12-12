@@ -10,12 +10,29 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(100) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
+    password_version INT UNSIGNED NOT NULL DEFAULT 0,
     phone VARCHAR(20),
     address TEXT,
     role ENUM('user','admin') DEFAULT 'user',
     status ENUM('active','blocked') DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- CUSTOMER PASSWORD RECOVERY
+CREATE TABLE IF NOT EXISTS password_resets (
+    user_id INT PRIMARY KEY,
+    token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    consumed_at DATETIME NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_recovery_limits (
+    scope_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    attempts SMALLINT UNSIGNED NOT NULL,
+    window_end DATETIME NOT NULL,
+    KEY password_recovery_limit_expiry (window_end)
+) ENGINE=InnoDB;
 
 -- ROOM TYPES TABLE
 CREATE TABLE IF NOT EXISTS room_types (
