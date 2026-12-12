@@ -1,6 +1,32 @@
 # Grand Azure · Hotel Management System
 
-A full-stack reservation system with a React guest booking experience and an operations dashboard. A PHP REST API manages availability, reservations, invoices, and staff workflows against a MySQL-compatible database.
+Grand Azure combines a React booking site and staff dashboard with an Express API and MySQL. This branch runs on Node.js. The PHP and InfinityFree instructions below cover the legacy deployment.
+
+## Run the Node.js version
+
+Use Node.js 22.18 or newer within the 22.x series. From the repository root, run these PowerShell commands on a fresh checkout.
+
+```powershell
+npm ci
+npm --prefix frontend/react ci
+Copy-Item .env.node.example .env.node
+node -p "require('node:crypto').randomBytes(48).toString('hex')"
+```
+
+1. Set `JWT_SECRET` in `.env.node` to the generated value. Set the database connection fields for a new, empty database. Keep credentials out of Git.
+2. Select that database in your MySQL client and import [aiven.sql](backend/database/aiven.sql) once. This initializes the schema and sample catalog. Existing PHP accounts and reservations require a separate data transfer.
+3. Run `npm run dev` and open the Vite URL. To serve the compiled site through Express, run `npm run build` followed by `npm start`. Check `http://localhost:3000/health` with the default port.
+4. To create an administrator, temporarily set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your shell and run `npm run admin`. Use at least 15 characters and at most 72 bytes. Clear those variables afterward.
+
+### Verify changes
+
+Run `npm run lint` and `npm run build`. For integration tests, create `.env.node.test` from the example with `NODE_ENV=test`, `DB_HOST=127.0.0.1`, `DB_SSL=false` and credentials for an isolated local server. The test account needs permission to create and drop temporary databases. The suite generates its own database name and JWT secret. Run `npm test` or `npm run test:browser` to include Chrome at 390 and 1440 pixels.
+
+### Render and Aiven
+
+Import the schema into a fresh Aiven MySQL database. Use [render.yaml](render.yaml) from the `node-mysql-migration` branch as the Render Blueprint. Supply the database host, port, name, user, password and full PEM CA certificate in `DB_SSL_CA`. Literal `\n` separators are accepted. Production requires TLS and HTTPS. Render generates the JWT secret. Automatic deploys are disabled.
+
+After deploying, verify `/health`, then check guest and administrator login. Email delivery, password recovery and online payments are disabled in this version.
 
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)

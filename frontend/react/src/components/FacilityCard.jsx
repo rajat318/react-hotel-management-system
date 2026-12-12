@@ -3,7 +3,7 @@ import { useState } from 'react'
 function facilityImageUrl(image) {
   if (!image) return ''
   if (/^(https?:)?\/\//i.test(image) || image.startsWith('/')) return image
-  return `/react-hotel-management-system/frontend/uploads/facilities/${encodeURIComponent(image)}`
+  return `/frontend/uploads/facilities/${encodeURIComponent(image)}`
 }
 
 function FacilityImage({ src, alt }) {

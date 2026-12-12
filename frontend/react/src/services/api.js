@@ -1,4 +1,4 @@
-const API_BASE_URL = '/react-hotel-management-system/api/v1'
+const API_BASE_URL = '/api/v1'
 
 const csrfStates = new Map()
 
@@ -44,7 +44,7 @@ async function fetchApi(path, options, read = readResponse) {
       credentials: 'include',
     })
   } catch (error) {
-    throw new ApiError('Could not reach the PHP API.', {
+    throw new ApiError('Could not reach the hotel API.', {
       code: 'NETWORK_ERROR',
       details: error,
     })
@@ -90,7 +90,7 @@ export function clearCsrfToken({ admin = false } = {}) {
   csrfStates.delete(admin ? '/admin/auth/csrf' : '/auth/csrf')
 }
 
-/** Send a request to the PHP API. Object bodies are JSON; FormData is passed through. */
+/** Send a request to the hotel API. Object bodies are JSON; FormData is passed through. */
 export async function apiRequest(path, options = {}) {
   const { body, headers: suppliedHeaders = {}, ...requestOptions } = options
   const headers = new Headers(suppliedHeaders)
