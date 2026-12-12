@@ -1,4 +1,5 @@
 import { usePublicSettings } from '../context/usePublicSettings.js'
+import { Link } from 'react-router'
 import Loading from '../components/Loading.jsx'
 
 const fallbackHotel = {
@@ -40,7 +41,7 @@ export default function MaintenancePage() {
           {error && <p className="maintenance-data-error" role="status">Showing the published contact details.</p>}
         </section>
 
-        <p className="maintenance-admin-link">Are you an admin? <a href="/react-hotel-management-system/frontend/admin/login.php">Login here</a></p>
+        <p className="maintenance-admin-link">Are you an admin? <Link to="/admin/login">Login here</Link></p>
       </div>
     </main>
   )

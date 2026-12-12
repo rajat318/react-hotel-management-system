@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import PublicSiteLayout from '../components/PublicSiteLayout.jsx'
 import MyAccountPage from '../pages/MyAccountPage.jsx'
 import AboutPage from '../pages/AboutPage.jsx'
@@ -15,7 +15,9 @@ import InvoicePage from '../pages/InvoicePage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import LogoutPage from '../pages/LogoutPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
-import { AdminComponentPreviewPage, CustomerComponentPreviewPage } from '../pages/ComponentPreviewPage.jsx'
+import { CustomerComponentPreviewPage } from '../pages/ComponentPreviewPage.jsx'
+import AdminDashboardPage from '../admin/AdminDashboardPage.jsx'
+import { AdminLoginPage, AdminSessionRoutes, ProtectedAdminRoutes } from '../admin/AdminRoutes.jsx'
 
 
 export default function AppRoutes() {
@@ -39,7 +41,15 @@ export default function AppRoutes() {
         </Route>
         <Route path="maintenance" element={<MaintenancePage />} />
         <Route path="/__preview" element={<CustomerComponentPreviewPage />} />
-        <Route path="/__preview/admin" element={<AdminComponentPreviewPage />} />
+        <Route path="/__preview/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="admin" element={<AdminSessionRoutes />}>
+          <Route path="login" element={<AdminLoginPage />} />
+          <Route element={<ProtectedAdminRoutes />}>
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboardPage />} />
+            <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+          </Route>
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

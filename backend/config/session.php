@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-function startProjectSession(): bool
+function startProjectSession(bool $admin = false): bool
 {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
-    session_name('ReactHotelManagementSession');
+    session_name($admin ? 'ReactHotelAdminSession' : 'ReactHotelManagementSession');
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/react-hotel-management-system/',
@@ -14,5 +14,10 @@ function startProjectSession(): bool
         'samesite' => 'Lax',
     ]);
 
-    return session_start();
+    $started = session_start();
+    if ($started && !$admin) {
+        // Old PHP admin sessions used this cookie. Keep only the customer identity here.
+        unset($_SESSION['admin_id'], $_SESSION['admin_name']);
+    }
+    return $started;
 }

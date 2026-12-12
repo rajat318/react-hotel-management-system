@@ -67,11 +67,12 @@ $isBookingRoute = $route === '/bookings'
     || preg_match('#^/(?:rooms/[0-9]+/availability|bookings/[0-9]+(?:/invoice)?)$#D', $route);
 $isAccountRoute = in_array($route, ['/account', '/account/profile'], true)
     || preg_match('#^/bookings/[0-9]+/(?:cancel|reviews)$#D', $route);
-$needsSession = $isBookingRoute || $isAccountRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
+$isAdminRoute = str_starts_with($route, '/admin/');
+$needsSession = $isAdminRoute || $isBookingRoute || $isAccountRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
     || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 if ($needsSession) {
     require_once dirname(__DIR__, 2) . '/backend/config/session.php';
-    if (!startProjectSession()) {
+    if (!startProjectSession(admin: $isAdminRoute)) {
         apiError(500, 'SESSION_UNAVAILABLE', 'The session could not be started.');
     }
 }
@@ -104,7 +105,12 @@ if ($isBookingRoute) {
     handleBookingRoute($route, $method);
 }
 
-if ($route === '/auth/csrf') {
+if ($isAdminRoute && $route !== '/admin/auth/csrf') {
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/admin.php';
+    handleAdminRoute($route, $method);
+}
+
+if ($route === '/auth/csrf' || $route === '/admin/auth/csrf') {
     if ($method !== 'GET') {
         apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
     }
@@ -131,13 +137,7 @@ if ($route === '/auth/session') {
     $user = null;
     $role = null;
 
-    if (isset($_SESSION['admin_id'])) {
-        $role = 'admin';
-        $user = [
-            'id' => (int) $_SESSION['admin_id'],
-            'name' => (string) ($_SESSION['admin_name'] ?? 'Admin'),
-        ];
-    } elseif (isset($_SESSION['user_id'])) {
+    if (isset($_SESSION['user_id'])) {
         $role = 'user';
         $user = [
             'id' => (int) $_SESSION['user_id'],

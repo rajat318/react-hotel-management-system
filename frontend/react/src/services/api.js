@@ -1,7 +1,6 @@
 const API_BASE_URL = '/react-hotel-management-system/api/v1'
 
-let csrfToken = null
-let csrfTokenPromise = null
+const csrfStates = new Map()
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'API_ERROR', details = null } = {}) {
@@ -53,45 +52,32 @@ async function fetchApi(path, options) {
   return readResponse(response)
 }
 
-export async function getCsrfToken({ refresh = false } = {}) {
-  if (csrfToken && !refresh) return csrfToken
-  if (csrfTokenPromise) return csrfTokenPromise
+export async function getCsrfToken({ refresh = false, admin = false } = {}) {
+  const scope = admin ? '/admin/auth/csrf' : '/auth/csrf'
+  if (!csrfStates.has(scope)) csrfStates.set(scope, { token: null, promise: null })
+  const state = csrfStates.get(scope)
+  if (state.token && !refresh) return state.token
+  if (state.promise) return state.promise
 
-  csrfTokenPromise = (async () => {
-    const headers = new Headers({ Accept: 'application/json' })
-    let response
-    try {
-      response = await fetch(apiUrl('/auth/csrf'), { headers, credentials: 'include' })
-    } catch (error) {
-      throw new ApiError('Could not reach the PHP API.', {
-        code: 'NETWORK_ERROR',
-        details: error,
-      })
-    }
-
-    const payload = await readResponse(response)
+  state.promise = (async () => {
+    const payload = await fetchApi(scope, { headers: { Accept: 'application/json' } })
     const token = payload?.data?.csrfToken
     if (typeof token !== 'string' || token.length < 32) {
-      throw new ApiError('The API did not provide a valid request token.', {
-        status: response.status,
-        code: 'CSRF_UNAVAILABLE',
-      })
+      throw new ApiError('The API did not provide a valid request token.', { code: 'CSRF_UNAVAILABLE' })
     }
-
-    csrfToken = token
-    return csrfToken
+    state.token = token
+    return token
   })()
 
   try {
-    return await csrfTokenPromise
+    return await state.promise
   } finally {
-    csrfTokenPromise = null
+    state.promise = null
   }
 }
 
-export function clearCsrfToken() {
-  csrfToken = null
-  csrfTokenPromise = null
+export function clearCsrfToken({ admin = false } = {}) {
+  csrfStates.delete(admin ? '/admin/auth/csrf' : '/auth/csrf')
 }
 
 /** Send a request to the PHP API. Object bodies are JSON; FormData is passed through. */
@@ -109,7 +95,7 @@ export async function apiRequest(path, options = {}) {
 
   const method = (requestOptions.method || 'GET').toUpperCase()
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !headers.has('X-CSRF-Token')) {
-    headers.set('X-CSRF-Token', await getCsrfToken())
+    headers.set('X-CSRF-Token', await getCsrfToken({ admin: path.startsWith('/admin/') }))
   }
 
   return fetchApi(path, { ...requestOptions, headers, body: requestBody })

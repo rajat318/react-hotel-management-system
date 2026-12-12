@@ -1,4 +1,3 @@
-import AdminLayout from '../components/AdminLayout.jsx'
 import Button from '../components/Button.jsx'
 import CustomerLayout from '../components/CustomerLayout.jsx'
 import FacilityCard from '../components/FacilityCard.jsx'
@@ -27,17 +26,5 @@ export function CustomerComponentPreviewPage() {
         </div>
       </section>
     </CustomerLayout>
-  )
-}
-
-export function AdminComponentPreviewPage() {
-  return (
-    <AdminLayout title="Admin layout preview">
-      <section className="admin-preview-card">
-        <p className="eyebrow">Grand Azure Hotel</p>
-        <h2>Admin dashboard layout</h2>
-        <p>The shared sidebar, top bar, responsive navigation, and content area are ready for later phases.</p>
-      </section>
-    </AdminLayout>
   )
 }

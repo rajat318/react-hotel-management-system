@@ -3,42 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/customer_session.php';
-require_once __DIR__ . '/../../services/BookingStore.php';
+require_once __DIR__ . '/../../services/RequestLimiter.php';
 require_once __DIR__ . '/../../services/BrevoMailService.php';
 
 const RECOVERY_LINK_MINUTES = 30;
 
-// Called within a transaction so concurrent requests cannot exceed a limit.
-function takeRecoveryAttempt(mysqli $db, string $scope, string $value, int $limit, int $seconds): bool
-{
-    $scopeHash = hash('sha256', $scope . ':' . $value);
-    bookingQuery($db, 'INSERT INTO password_recovery_limits (scope_hash, attempts, window_end)
-        VALUES (?, 0, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND))
-        ON DUPLICATE KEY UPDATE scope_hash=scope_hash', [$scopeHash, $seconds]);
-    $row = bookingQuery($db, 'SELECT attempts, window_end <= UTC_TIMESTAMP() AS expired
-        FROM password_recovery_limits WHERE scope_hash=? FOR UPDATE', [$scopeHash])->fetch_assoc();
-    if ((int) $row['expired'] === 1) {
-        bookingQuery($db, 'UPDATE password_recovery_limits SET attempts=1,
-            window_end=DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND) WHERE scope_hash=?', [$seconds, $scopeHash]);
-        return true;
-    }
-    if ((int) $row['attempts'] >= $limit) {
-        return false;
-    }
-
-    bookingQuery($db, 'UPDATE password_recovery_limits SET attempts=attempts+1 WHERE scope_hash=?', [$scopeHash]);
-    return true;
-}
-
 function recoveryNetworkAllowed(mysqli $db, bool $forgot): bool
 {
-    // Use the peer address supplied by the server, rather than a request header.
-    $address = $_SERVER['REMOTE_ADDR'] ?? '';
-    $ip = filter_var($address, FILTER_VALIDATE_IP) ? inet_ntop(inet_pton($address)) : 'unknown';
-    bookingQuery($db, 'DELETE FROM password_recovery_limits WHERE window_end <= UTC_TIMESTAMP()
-        ORDER BY window_end LIMIT 50');
+    $ip = requestClientAddress();
+    pruneExpiredRequestLimits($db);
     return bookingTransaction($db, fn() => [
-        takeRecoveryAttempt($db, $forgot ? 'forgot-ip' : 'reset-ip', $ip, $forgot ? 15 : 20, 900),
+        takeRequestAttempt($db, $forgot ? 'forgot-ip' : 'reset-ip', $ip, $forgot ? 15 : 20, 900),
     ])[0];
 }
 
@@ -65,7 +40,7 @@ function sendRecoveryLink(mysqli $db, string $email): void
     $issued = bookingTransaction($db, function () use ($db, $email): array {
         $customer = bookingQuery($db, "SELECT id, email FROM users WHERE email=? AND role='user' AND status='active' FOR UPDATE",
             [$email])->fetch_assoc();
-        if (!$customer || !takeRecoveryAttempt($db, 'forgot-user', (string) $customer['id'], 3, 1800)) {
+        if (!$customer || !takeRequestAttempt($db, 'forgot-user', (string) $customer['id'], 3, 1800)) {
             return [];
         }
 

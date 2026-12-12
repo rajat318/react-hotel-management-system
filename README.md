@@ -8,7 +8,7 @@ This independent XAMPP project uses React and Vite, a PHP JSON API, MySQL, and B
 2. Run composer install from the project root using an installed Composer. Copy .env.example to a local .env and configure it only for this workspace. Leave Brevo values blank until a development sender is ready.
 3. After database approval, create an empty react_hotel_management_dev schema with a database administrator and import backend/database/database.sql into it. Create a separate react_hotel_app account restricted to SELECT, INSERT, UPDATE, and DELETE on react_hotel_management_dev.*. Use a unique password and grant no privileges on the original hotel_db. The application refuses any other schema name or application username and requires a password. It never creates or migrates tables at request time. The seeds contain catalog and settings fixtures only. Provision an admin in the isolated database with a unique PHP password_hash value after approval.
 4. In frontend/react, run npm ci and npm run build. Open http://localhost/react-hotel-management-system/. The root forwards to the React build. For hot reload run npm run dev in frontend/react, with Apache also running. Vite proxies the project URL prefix to Apache so PHP endpoints, legacy pages, uploads, and the scoped session work on the same browser origin. Build once before exercising PHP pages because their navigation returns to the built React app.
-5. Use http://localhost/react-hotel-management-system/frontend/admin/login.php for the transitional admin panel. Keep this XAMPP copy local. The database and Brevo credentials belong in .env only or in the server environment.
+5. Use http://localhost/react-hotel-management-system/frontend/react/dist/admin/login for the React admin panel. Keep this XAMPP copy local. The database and Brevo credentials belong in .env only or in the server environment.
 
 ## Booking, checkout, and invoice
 
@@ -38,10 +38,16 @@ For an existing isolated database, apply backend/database/migrations/003_passwor
 - Set PASSWORD_RESET_PAGE_URL to the trusted absolute React reset page. Use HTTPS outside loopback. The email carries the token in a URL fragment, and React removes it from the address bar. Reopen the original email if the page is reloaded before submitting. The app uses the network address supplied by the server. Behind a proxy, configure trusted proxy handling at the web server rather than accepting arbitrary forwarded headers.
 - Before enabling real reset emails, configure the Brevo sender and credentials in .env. Enable per-contact tracking consent so reset messages can opt out of tracking, and configure the recovery sender to never store email previews. See [Brevo tracking settings](https://help.brevo.com/hc/en-us/articles/37113920427922-About-email-tracking-pixels-and-the-CNIL-recommendation-in-Brevo) and [email preview retention](https://help.brevo.com/hc/en-us/articles/4415743225746-Configure-a-custom-retention-period-for-your-transactional-logs-and-email-previews). Keep Brevo values blank for automated tests and use synthetic fixtures whose token hashes exist only in the isolated database.
 
+## React admin
+
+React admin sign-in and the dashboard use a separate PHP session cookie and CSRF token. Provision an active admin in the isolated database with a unique password hash. Customer accounts cannot use the admin endpoints. Admin sessions expire after 30 minutes of inactivity or eight hours total, and the server checks role and account status on every protected request.
+
+Pending bookings are confirmed or completed bookings awaiting payment. Recorded revenue uses paid cash and pay-at-hotel records. Legacy card and UPI flags are displayed as unverified because the project does not have a verified payment ledger.
+
 ## Transitional PHP UI
 
 - The old frontend/user/pages/account.php, checkout.php, and invoice.php URLs redirect to React. Customer profile, cancellation, review, and booking writes go through the PHP JSON API.
-- frontend/admin retains PHP login, logout, shared layout, dashboard, rooms, bookings, staff, users, reviews, settings, and reports. It requires the admin stylesheet and shared upload directory. The JSX admin layout is a preview. The existing PHP status action uses the same room lock as checkout so restoring a cancelled booking cannot create an overlap.
+- Rooms, bookings, staff, users, reviews, settings, and reports remain in PHP and require the same active admin session. Their direct PHP URLs remain available to authorized administrators. The React sidebar links to the dashboard and customer site. Old PHP login and dashboard URLs redirect to React.
 
 
 The original Dockerfile targets a different document root and is omitted. XAMPP is the configured environment for this separation.

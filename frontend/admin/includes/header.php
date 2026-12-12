@@ -1,13 +1,27 @@
 <?php
 // admin/includes/header.php
 header('Content-Type: text/html; charset=UTF-8');
+header('Cache-Control: no-store, private');
 require_once __DIR__ . '/../../../backend/config/session.php';
-startProjectSession();
-require_once __DIR__ . '/../../../backend/config/db.php';
-
-if (!isset($_SESSION['admin_id']) && basename($_SERVER['PHP_SELF']) !== 'login.php') {
-    header('Location: /react-hotel-management-system/frontend/admin/login.php');
+require_once __DIR__ . '/../../../backend/config/admin_session.php';
+if (!startProjectSession(admin: true)) {
+    http_response_code(503);
+    exit('The admin session could not be started.');
+}
+if (!isset($_SESSION['admin_id'])) {
+    header('Location: /react-hotel-management-system/frontend/react/dist/admin/login');
     exit();
+}
+require_once __DIR__ . '/../../../backend/config/db.php';
+try {
+    if (!authenticatedProjectAdmin($conn)) {
+        header('Location: /react-hotel-management-system/frontend/react/dist/admin/login');
+        exit();
+    }
+    $_SESSION['_api_csrf_token'] ??= bin2hex(random_bytes(32));
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('The admin session could not be verified.');
 }
 
 $page_title = $page_title ?? 'Dashboard';
@@ -29,7 +43,7 @@ $page_title = $page_title ?? 'Dashboard';
     </div>
     <nav class="sidebar-nav">
         <div class="nav-group-label">Main</div>
-        <a href="/react-hotel-management-system/frontend/admin/pages/dashboard.php" class="<?= basename($_SERVER['PHP_SELF'])=='dashboard.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/dashboard">
             <span class="icon">DB</span> Dashboard
         </a>
         <div class="nav-group-label">Manage</div>
@@ -60,9 +74,10 @@ $page_title = $page_title ?? 'Dashboard';
         </a>
     </nav>
     <div class="sidebar-bottom">
-        <a href="/react-hotel-management-system/frontend/admin/logout.php">
-            <span>LG</span> Logout
-        </a>
+        <form method="POST" action="/react-hotel-management-system/frontend/admin/logout.php">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['_api_csrf_token'], ENT_QUOTES) ?>">
+            <button type="submit">Sign out</button>
+        </form>
     </div>
 </aside>
 
