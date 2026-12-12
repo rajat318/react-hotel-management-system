@@ -49,6 +49,9 @@ class BrevoMailService
     private function sendTransactionalEmail(string $senderName, array $recipient, string $subject, string $html): bool
     {
         require_once __DIR__ . '/../config/environment.php';
+        if (projectEnv('BREVO_ENABLED', 'false') !== 'true') {
+            return false;
+        }
         $apiKey = projectEnv('BREVO_API_KEY');
         $senderEmail = projectEnv('BREVO_SENDER_EMAIL');
         if (trim($apiKey) === '' || !filter_var($senderEmail, FILTER_VALIDATE_EMAIL)
