@@ -106,9 +106,7 @@ function adminBookingDetail(mysqli $db, int $id): array
     if (!$booking) throw new BookingFailure(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
     // The caller has already passed the admin gate. Customer invoice lookup still enforces ownership.
     $data = bookingInvoice($db, (int) $booking['user_id'], $id);
-    if ($data['payment_status'] === 'paid' && !in_array($data['payment_method'], ['cash', 'pay_at_hotel'], true)) {
-        $data['payment_status'] = 'unverified';
-    }
+
     return $data + ['customer_id' => (int) $booking['user_id'], 'allowed_statuses' => allowedBookingTransitions($booking)];
 }
 

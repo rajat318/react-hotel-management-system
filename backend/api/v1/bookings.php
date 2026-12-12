@@ -97,7 +97,7 @@ function bookingByRequest(mysqli $db, int $userId, string $key): ?array
     return bookingQuery($db, 'SELECT id, request_hash FROM bookings WHERE user_id=? AND request_key=?', [$userId, $key])->fetch_assoc();
 }
 
-function bookingCreate(mysqli $db, int $userId, array $body): array
+function bookingCreate(mysqli $db, int $userId, array $body, ?BrevoMailService $mailer = null): array
 {
     $roomId = bookingPositiveInt($body['room_id'] ?? null);
     if (!$roomId) throw new BookingFailure(422, 'INVALID_ROOM', 'Select a valid room.');
@@ -162,7 +162,7 @@ function bookingCreate(mysqli $db, int $userId, array $body): array
         $snapshot = $result['snapshot'];
         try {
             require_once __DIR__ . '/../../services/BrevoMailService.php';
-            (new BrevoMailService())->sendBookingConfirmation([
+            ($mailer ?? new BrevoMailService())->sendBookingConfirmation([
                 'id' => $result['id'],
                 'name' => $guest['name'],
                 'email' => $guest['email'],
@@ -219,7 +219,7 @@ function bookingInvoice(mysqli $db, int $userId, int $bookingId): array
         'guests' => (int) $booking['guests'],
         'total' => $booking['total_price'],
         'payment_method' => $booking['payment_method'],
-        'payment_status' => $booking['payment_status'],
+        'payment_status' => bookingDisplayPaymentStatus($booking['payment_status'], $booking['payment_method']),
         'booking_status' => $booking['booking_status'],
         'special_requests' => $booking['special_requests'],
         'created_at' => $booking['created_at'],

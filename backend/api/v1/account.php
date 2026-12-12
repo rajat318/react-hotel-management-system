@@ -24,7 +24,7 @@ function accountStayState(array $booking, string $today): array
 function accountDashboard(mysqli $db, array $customer): array
 {
     $today = bookingToday();
-    $rows = bookingQuery($db, 'SELECT b.id, b.check_in, b.check_out, b.guests, b.total_price, b.payment_status,
+    $rows = bookingQuery($db, 'SELECT b.id, b.check_in, b.check_out, b.guests, b.total_price, b.payment_method, b.payment_status,
         b.booking_status, b.invoice_snapshot, r.room_number, t.name AS room_type, rv.status AS review_status
         FROM bookings b JOIN rooms r ON r.id=b.room_id LEFT JOIN room_types t ON t.id=r.type_id
         LEFT JOIN reviews rv ON rv.booking_id=b.id AND rv.user_id=b.user_id
@@ -42,7 +42,7 @@ function accountDashboard(mysqli $db, array $customer): array
             'check_out' => $row['check_out'],
             'guests' => (int) $row['guests'],
             'total' => $row['total_price'],
-            'payment_status' => $row['payment_status'],
+            'payment_status' => bookingDisplayPaymentStatus($row['payment_status'], $row['payment_method']),
             'booking_status' => $row['booking_status'],
             'review_status' => $row['review_status'],
         ] + $state;

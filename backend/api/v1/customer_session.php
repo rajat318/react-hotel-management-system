@@ -30,3 +30,10 @@ function validateCustomerSession(): void
 
     $_SESSION['user_name'] = $customer['name'];
 }
+
+function customerPasswordIsStrong(string $password): bool
+{
+    // Bcrypt uses only the first 72 bytes. Keep the policy consistent for new credentials.
+    return strlen($password) <= 72 && !str_contains($password, "\0")
+        && mb_strlen($password, 'UTF-8') >= 15 && !preg_match('/^\s*$/u', $password);
+}

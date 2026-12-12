@@ -73,9 +73,7 @@ function recoveryPassword(array $body): string
         apiError(422, 'PASSWORD_MISMATCH', 'The passwords must match.');
     }
 
-    // PHP 8.2 PASSWORD_DEFAULT is bcrypt, which only uses the first 72 bytes.
-    if (strlen($password) > 72 || str_contains($password, "\0")
-        || mb_strlen($password, 'UTF-8') < 15 || preg_match('/^\s*$/u', $password)) {
+    if (!customerPasswordIsStrong($password)) {
         apiError(422, 'WEAK_PASSWORD', 'Use at least 15 characters and at most 72 bytes, with some non-space characters.');
     }
     return $password;

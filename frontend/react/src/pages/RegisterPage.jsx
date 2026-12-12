@@ -21,8 +21,8 @@ export default function RegisterPage() {
       form.elements.confirm_password.focus()
       return
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+    if ([...password].length < 15 || new TextEncoder().encode(password).length > 72 || !password.trim()) {
+      setError('Use at least 15 characters and at most 72 bytes, with some non-space characters.')
       form.elements.password.focus()
       return
     }
@@ -43,7 +43,7 @@ export default function RegisterPage() {
       form.reset()
     } catch (requestError) {
       if (requestError.code === 'EMAIL_EXISTS') setError('Email already registered.')
-      else if (['PASSWORD_MISMATCH', 'PASSWORD_TOO_SHORT', 'VALIDATION_ERROR'].includes(requestError.code)) setError(requestError.message)
+      else if (['PASSWORD_MISMATCH', 'WEAK_PASSWORD', 'VALIDATION_ERROR'].includes(requestError.code)) setError(requestError.message)
       else setError(requestError.message || 'Registration failed. Try again.')
     } finally {
       setSubmitting(false)
@@ -73,11 +73,11 @@ export default function RegisterPage() {
           <div className="auth-password-grid">
             <div className="form-group">
               <label htmlFor="register-password">Password</label>
-              <input id="register-password" type="password" name="password" autoComplete="new-password" minLength={6} required placeholder="Min 6 chars" />
+              <input id="register-password" type="password" name="password" autoComplete="new-password" minLength={15} maxLength={72} required placeholder="At least 15 characters" />
             </div>
             <div className="form-group">
               <label htmlFor="register-confirm-password">Confirm Password</label>
-              <input id="register-confirm-password" type="password" name="confirm_password" autoComplete="new-password" required placeholder="Repeat password" />
+              <input id="register-confirm-password" type="password" name="confirm_password" autoComplete="new-password" minLength={15} maxLength={72} required placeholder="Repeat password" />
             </div>
           </div>
           <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Creating Account…' : 'Create Account'}</Button>

@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+function projectRequestIsHttps(): bool
+{
+    return in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true);
+}
+
 function startProjectSession(bool $admin = false): bool
 {
     ini_set('session.use_strict_mode', '1');
@@ -9,7 +14,7 @@ function startProjectSession(bool $admin = false): bool
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/react-hotel-management-system/',
-        'secure' => !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off',
+        'secure' => projectRequestIsHttps(),
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

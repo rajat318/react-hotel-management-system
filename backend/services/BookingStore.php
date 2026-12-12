@@ -14,6 +14,11 @@ function bookingToday(): string
     return (new DateTimeImmutable('today', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
 }
 
+function bookingDisplayPaymentStatus(?string $status, ?string $method): ?string
+{
+    return $status === 'paid' && !in_array($method, ['cash', 'pay_at_hotel'], true) ? 'unverified' : $status;
+}
+
 function bookingQuery(mysqli $db, string $sql, array $parameters = []): mysqli_result|bool
 {
     $result = $db->execute_query($sql, $parameters);

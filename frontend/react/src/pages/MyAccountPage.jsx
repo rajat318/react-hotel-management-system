@@ -15,7 +15,7 @@ const stayGroups = [
 
 const statusLabels = {
   confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled',
-  pending: 'Pending', paid: 'Paid', approved: 'Approved', rejected: 'Rejected',
+  pending: 'Pending', paid: 'Paid', unverified: 'Unverified', approved: 'Approved', rejected: 'Rejected',
 }
 
 async function accountChange(path, options) {

@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+ini_set('zend.exception_ignore_args', '1');
+header_remove('X-Powered-By');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
@@ -53,6 +56,20 @@ function apiError(int $status, string $code, string $message, array $headers = [
     ], $headers);
 }
 
+set_exception_handler(static function (Throwable $error): void {
+    error_log('Unhandled API failure: ' . get_class($error));
+    if (!headers_sent()) apiError(500, 'INTERNAL_ERROR', 'The request could not be completed.');
+});
+
+require_once dirname(__DIR__, 2) . '/backend/config/environment.php';
+require_once dirname(__DIR__, 2) . '/backend/config/session.php';
+$localMode = projectEnv('APP_ENV', 'production') === 'local';
+$loopback = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+if (!projectRequestIsHttps() && !($localMode && $loopback)) {
+    apiError(426, 'HTTPS_REQUIRED', 'Connect over HTTPS to use this service.');
+}
+if (!$localMode) header('Strict-Transport-Security: max-age=31536000');
+
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $requestPath = is_string($requestPath) ? $requestPath : '/';
 $apiPrefix = '/api/v1';
@@ -76,7 +93,6 @@ $isAdminRoute = str_starts_with($route, '/admin/');
 $needsSession = $isAdminRoute || $isBookingRoute || $isAccountRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
     || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 if ($needsSession) {
-    require_once dirname(__DIR__, 2) . '/backend/config/session.php';
     if (!startProjectSession(admin: $isAdminRoute)) {
         apiError(500, 'SESSION_UNAVAILABLE', 'The session could not be started.');
     }
@@ -173,26 +189,42 @@ if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
         apiResponse(200, ['success' => true, 'data' => ['message' => 'You have been signed out.']]);
     }
 
-    $requestBody = json_decode((string) file_get_contents('php://input'), true);
+    $raw = file_get_contents('php://input', false, null, 0, 16385);
+    $requestBody = is_string($raw) && strlen($raw) <= 16384 ? json_decode($raw, true) : null;
     if (!is_array($requestBody)) {
-        apiError(400, 'INVALID_JSON', 'The request body must be valid JSON.');
+        apiError(400, 'INVALID_JSON', 'The request body must be valid JSON within the size limit.');
     }
 
-    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    require_once dirname(__DIR__, 2) . '/backend/services/RequestLimiter.php';
     $connection = apiDatabaseConnection();
+    $email = is_string($requestBody['email'] ?? null) ? trim($requestBody['email']) : '';
+    $password = $requestBody['password'] ?? null;
+    if (strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+        || !is_string($password) || $password === '' || str_contains($password, "\0")) {
+        apiError(422, 'VALIDATION_ERROR', 'Enter a valid email address and password.');
+    }
 
-    if ($route === '/auth/login') {
-        $email = trim((string) ($requestBody['email'] ?? ''));
-        $password = (string) ($requestBody['password'] ?? '');
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            apiError(422, 'VALIDATION_ERROR', 'Enter a valid email address and password.');
-        }
+    pruneExpiredRequestLimits($connection);
+    $isLogin = $route === '/auth/login';
+    $ip = requestClientAddress();
+    $allowed = bookingTransaction($connection, fn() => [
+        $isLogin
+            ? takeRequestAttempt($connection, 'customer-login-ip', $ip, 25, 900)
+                && takeRequestAttempt($connection, 'customer-login-email', strtolower($email), 8, 900)
+            : takeRequestAttempt($connection, 'customer-register-ip', $ip, 10, 900),
+    ])[0];
+    if (!$allowed) {
+        apiError(429, 'AUTH_RATE_LIMIT', 'Too many attempts. Try again in 15 minutes.', ['Retry-After' => '900']);
+    }
+
+    if ($isLogin) {
 
         $statement = $connection->prepare("SELECT id, name, password, password_version FROM users WHERE email=? AND role='user' AND status='active' LIMIT 1");
         if (!$statement) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
         $statement->bind_param('s', $email);
         if (!$statement->execute()) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
         $user = $statement->get_result()->fetch_assoc();
+        if (!$user) password_hash($password, PASSWORD_DEFAULT);
         if (!$user || !password_verify($password, $user['password'])) {
             apiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
         }
@@ -206,16 +238,17 @@ if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
         ]]);
     }
 
-    $name = trim((string) ($requestBody['name'] ?? ''));
-    $email = trim((string) ($requestBody['email'] ?? ''));
-    $phone = trim((string) ($requestBody['phone'] ?? ''));
-    $password = (string) ($requestBody['password'] ?? '');
-    $confirmPassword = (string) ($requestBody['confirm_password'] ?? '');
-    if ($name === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '' || $confirmPassword === '') {
-        apiError(422, 'VALIDATION_ERROR', 'Complete all required fields with a valid email address.');
+    $name = is_string($requestBody['name'] ?? null) ? trim($requestBody['name']) : '';
+    $phone = $requestBody['phone'] ?? '';
+    if ($name === '' || mb_strlen($name) > 100 || !is_string($phone) || strlen(trim($phone)) > 20) {
+        apiError(422, 'VALIDATION_ERROR', 'Complete the name and phone fields within their limits.');
     }
+    $phone = trim($phone);
+    $confirmPassword = $requestBody['confirm_password'] ?? null;
     if ($password !== $confirmPassword) apiError(422, 'PASSWORD_MISMATCH', 'Passwords do not match.');
-    if (strlen($password) < 6) apiError(422, 'PASSWORD_TOO_SHORT', 'Password must be at least 6 characters.');
+    if (!customerPasswordIsStrong($password)) {
+        apiError(422, 'WEAK_PASSWORD', 'Use at least 15 characters and at most 72 bytes, with some non-space characters.');
+    }
 
     $check = $connection->prepare('SELECT id FROM users WHERE email=? LIMIT 1');
     if (!$check) apiError(503, 'REGISTRATION_UNAVAILABLE', 'Registration is temporarily unavailable.');
