@@ -55,15 +55,36 @@ function bookingOverlaps(mysqli $db, int $roomId, string $checkIn, string $check
         [$roomId, $checkOut, $checkIn, $exceptId])->fetch_row();
 }
 
+function allowedBookingTransitions(array $booking): array
+{
+    $today = bookingToday();
+    return match ($booking['booking_status']) {
+        'confirmed' => $booking['check_out'] <= $today ? ['completed']
+            : ($booking['check_in'] > $today ? ['cancelled'] : []),
+        'cancelled' => $booking['check_in'] >= $today ? ['confirmed'] : [],
+        default => [],
+    };
+}
+
 function updateBookingStatus(mysqli $db, int $bookingId, string $status): void
 {
     bookingTransaction($db, function () use ($db, $bookingId, $status): array {
-        $booking = bookingQuery($db, 'SELECT room_id, check_in, check_out FROM bookings WHERE id=?', [$bookingId])->fetch_assoc();
-        if (!$booking || !lockBookingRoom($db, (int) $booking['room_id'])) {
+        $reference = bookingQuery($db, 'SELECT room_id FROM bookings WHERE id=?', [$bookingId])->fetch_assoc();
+        if (!$reference || !lockBookingRoom($db, (int) $reference['room_id'])) {
             throw new BookingFailure(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
         }
-        if ($status !== 'cancelled' && bookingOverlaps($db, (int) $booking['room_id'], $booking['check_in'], $booking['check_out'], $bookingId)) {
-            throw new BookingFailure(409, 'ROOM_UNAVAILABLE', 'This booking overlaps another reservation.');
+        $booking = bookingQuery($db, 'SELECT room_id, check_in, check_out, guests, booking_status
+            FROM bookings WHERE id=? FOR UPDATE', [$bookingId])->fetch_assoc();
+        if (!$booking) throw new BookingFailure(404, 'BOOKING_NOT_FOUND', 'Booking not found.');
+        if (!in_array($status, allowedBookingTransitions($booking), true)) {
+            throw new BookingFailure(409, 'INVALID_TRANSITION', 'That booking status change is not allowed for this stay.');
+        }
+        if ($status === 'confirmed') {
+            $room = bookingQuery($db, 'SELECT status, capacity FROM rooms WHERE id=?', [(int) $booking['room_id']])->fetch_assoc();
+            if ($room['status'] !== 'available' || (int) $room['capacity'] < (int) $booking['guests']
+                || bookingOverlaps($db, (int) $booking['room_id'], $booking['check_in'], $booking['check_out'], $bookingId)) {
+                throw new BookingFailure(409, 'ROOM_UNAVAILABLE', 'The room cannot accommodate this reservation on the selected dates.');
+            }
         }
         bookingQuery($db, 'UPDATE bookings SET booking_status=? WHERE id=?', [$status, $bookingId]);
         return [];

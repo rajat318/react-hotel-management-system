@@ -10,3 +10,4 @@ dist-ssr/
 composer
 composer.bat
 composer.phar
+/backend/storage/rooms/

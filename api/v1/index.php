@@ -67,6 +67,11 @@ $isBookingRoute = $route === '/bookings'
     || preg_match('#^/(?:rooms/[0-9]+/availability|bookings/[0-9]+(?:/invoice)?)$#D', $route);
 $isAccountRoute = in_array($route, ['/account', '/account/profile'], true)
     || preg_match('#^/bookings/[0-9]+/(?:cancel|reviews)$#D', $route);
+if (preg_match('#^/room-images/([^/]+)$#D', $route, $imageRoute)) {
+    require_once dirname(__DIR__, 2) . '/backend/services/RoomImages.php';
+    serveRoomImage($imageRoute[1], $method);
+}
+
 $isAdminRoute = str_starts_with($route, '/admin/');
 $needsSession = $isAdminRoute || $isBookingRoute || $isAccountRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
     || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);

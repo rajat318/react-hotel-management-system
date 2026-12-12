@@ -1,11 +1,6 @@
+import { roomImageUrl } from '../services/roomImage.js'
 import { useState } from 'react'
 import Button from './Button.jsx'
-
-function roomImageUrl(image) {
-  if (!image) return ''
-  if (/^(https?:)?\/\//i.test(image) || image.startsWith('/')) return image
-  return `/react-hotel-management-system/frontend/uploads/rooms/${encodeURIComponent(image)}`
-}
 
 function getAmenities(amenities) {
   if (Array.isArray(amenities)) return amenities.filter(Boolean)

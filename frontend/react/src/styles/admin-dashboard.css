@@ -61,3 +61,64 @@
 @media (max-width: 767px) {
   .admin-shell .sidebar:not(.is-open) { visibility: hidden; }
 }
+
+.management-filters, .management-fields, .management-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.management-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  align-items: start;
+}
+
+.management-details { margin: 1rem 0; align-items: start; }
+.management-details dt { color: #515162; }
+.management-details dd { margin: 0.25rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.management-wide { grid-column: 1 / -1; }
+
+.management-page label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.management-page input, .management-page select, .management-page textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #a6a398;
+  border-radius: 8px;
+  color: var(--dark);
+  background: var(--card-bg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.management-page textarea { resize: vertical; }
+.management-actions, .management-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.management-pagination, .management-editor .management-actions { margin-top: 1rem; }
+.management-actions .btn-outline, .management-pagination .btn-outline { margin: 0; }
+.management-type-picker { width: min(100%, 16rem); }
+.management-upload { display: grid; justify-items: start; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.25rem; }
+.management-room-image { max-width: 180px; max-height: 110px; object-fit: cover; border-radius: 8px; }
+.management-link { color: #273d68; text-decoration: underline; }
+.management-editor .alert { margin-bottom: 1rem; }
+.management-page td { overflow-wrap: anywhere; }
+.management-page th:last-child, .management-page td:last-child { text-align: left; }
+
+@media print {
+  .admin-shell:has(.booking-invoice) .sidebar, .admin-shell:has(.booking-invoice) .topbar { display: none !important; }
+  .admin-shell:has(.booking-invoice) .main-content { margin: 0; }
+  .admin-shell:has(.booking-invoice) .content-area { padding: 0; }
+}

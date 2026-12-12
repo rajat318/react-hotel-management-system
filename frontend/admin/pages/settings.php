@@ -103,8 +103,8 @@ $maintenance = $settings['maintenance_mode'] ?? '0';
         <div class="card">
             <h3 style="margin-bottom:16px;">Quick Links</h3>
             <div style="display:flex;flex-direction:column;gap:10px;">
-                <a href="rooms.php?action=add" class="btn btn-outline btn-sm" style="justify-content:center;">+ Add New Room</a>
-                <a href="bookings.php" class="btn btn-outline btn-sm" style="justify-content:center;">📋 All Bookings</a>
+                <a href="/react-hotel-management-system/frontend/react/dist/admin/rooms?new=1" class="btn btn-outline btn-sm" style="justify-content:center;">+ Add New Room</a>
+                <a href="/react-hotel-management-system/frontend/react/dist/admin/bookings" class="btn btn-outline btn-sm" style="justify-content:center;">📋 All Bookings</a>
                 <a href="reviews.php?filter=pending" class="btn btn-outline btn-sm" style="justify-content:center;">⭐ Pending Reviews</a>
                 <a href="/react-hotel-management-system/frontend/react/dist/" target="_blank" class="btn btn-outline btn-sm" style="justify-content:center;">🌐 View Hotel Site</a>
             </div>

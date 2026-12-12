@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, Navigate, Outlet, useOutletContext } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import AdminLayout from '../components/AdminLayout.jsx'
 import Button from '../components/Button.jsx'
 import Loading from '../components/Loading.jsx'
@@ -80,8 +80,12 @@ export function AdminLoginPage() {
   )
 }
 
+const adminTitles = { rooms: 'Rooms', bookings: 'Bookings', customers: 'Customers' }
+
 export function ProtectedAdminRoutes() {
   const resource = useOutletContext()
+  const { pathname } = useLocation()
+  const title = adminTitles[pathname.split('/')[2]] ?? 'Dashboard'
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -107,7 +111,7 @@ export function ProtectedAdminRoutes() {
   if (!resource.data.authenticated) return <Navigate to="/admin/login" replace />
 
   return (
-    <AdminLayout adminName={resource.data.user.name} onLogout={logout} signingOut={busy}>
+    <AdminLayout title={title} adminName={resource.data.user.name} onLogout={logout} signingOut={busy}>
       {error && <p className="alert alert-danger" role="alert">{error}</p>}
       <Outlet context={resource} />
     </AdminLayout>

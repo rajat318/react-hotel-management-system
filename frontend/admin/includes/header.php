@@ -47,17 +47,17 @@ $page_title = $page_title ?? 'Dashboard';
             <span class="icon">DB</span> Dashboard
         </a>
         <div class="nav-group-label">Manage</div>
-        <a href="/react-hotel-management-system/frontend/admin/pages/rooms.php" class="<?= basename($_SERVER['PHP_SELF'])=='rooms.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/rooms" class="<?= basename($_SERVER['PHP_SELF'])=='rooms.php'?'active':'' ?>">
             <span class="icon">RM</span> Rooms
         </a>
-        <a href="/react-hotel-management-system/frontend/admin/pages/bookings.php" class="<?= basename($_SERVER['PHP_SELF'])=='bookings.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/bookings" class="<?= basename($_SERVER['PHP_SELF'])=='bookings.php'?'active':'' ?>">
             <span class="icon">BK</span> Bookings
         </a>
         <a href="/react-hotel-management-system/frontend/admin/pages/staff.php" class="<?= basename($_SERVER['PHP_SELF'])=='staff.php'?'active':'' ?>">
             <span class="icon">ST</span> Staff
         </a>
-        <a href="/react-hotel-management-system/frontend/admin/pages/users.php" class="<?= basename($_SERVER['PHP_SELF'])=='users.php'?'active':'' ?>">
-            <span class="icon">US</span> Users
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/customers" class="<?= basename($_SERVER['PHP_SELF'])=='users.php'?'active':'' ?>">
+            <span class="icon">US</span> Customers
         </a>
         <a href="/react-hotel-management-system/frontend/admin/pages/reviews.php" class="<?= basename($_SERVER['PHP_SELF'])=='reviews.php'?'active':'' ?>">
             <span class="icon">RV</span> Reviews

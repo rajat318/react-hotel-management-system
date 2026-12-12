@@ -28,6 +28,9 @@ export default function AdminLayout({ children, title = 'Dashboard', adminName, 
         </Link>
         <nav className="sidebar-nav" aria-label="Admin navigation">
           <NavLink to="/admin/dashboard" onClick={() => setSidebarOpen(false)}>Dashboard</NavLink>
+          <NavLink to="/admin/rooms" onClick={() => setSidebarOpen(false)}>Rooms</NavLink>
+          <NavLink to="/admin/bookings" onClick={() => setSidebarOpen(false)}>Bookings</NavLink>
+          <NavLink to="/admin/customers" onClick={() => setSidebarOpen(false)}>Customers</NavLink>
           <Link className="sidebar-site-link" to="/" onClick={() => setSidebarOpen(false)}>View customer site</Link>
         </nav>
         <div className="sidebar-bottom">

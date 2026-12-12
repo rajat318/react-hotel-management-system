@@ -44,10 +44,16 @@ React admin sign-in and the dashboard use a separate PHP session cookie and CSRF
 
 Pending bookings are confirmed or completed bookings awaiting payment. Recorded revenue uses paid cash and pay-at-hotel records. Legacy card and UPI flags are displayed as unverified because the project does not have a verified payment ledger.
 
+## Admin core management
+
+Rooms, Bookings, and Customers are available from the React admin sidebar. The write APIs use the admin session and CSRF token. Room images accept JPEG, PNG, and WebP up to 2 MB and 4096 pixels per side. They are stored under backend/storage/rooms and served through a read-only image endpoint. Give PHP write access to that local directory.
+
+Upcoming or in-progress stays prevent incompatible room changes. Rooms with booking or review history cannot be deleted. Admins can cancel confirmed bookings before check-in, complete eligible stays after checkout, and restore cancelled reservations only when the room is available, has sufficient capacity, and has no overlap. Booking and payment history is preserved. Customers can be disabled and re-enabled without deleting their records.
+
 ## Transitional PHP UI
 
 - The old frontend/user/pages/account.php, checkout.php, and invoice.php URLs redirect to React. Customer profile, cancellation, review, and booking writes go through the PHP JSON API.
-- Rooms, bookings, staff, users, reviews, settings, and reports remain in PHP and require the same active admin session. Their direct PHP URLs remain available to authorized administrators. The React sidebar links to the dashboard and customer site. Old PHP login and dashboard URLs redirect to React.
+- Staff, reviews, settings, and reports remain in PHP and require the same active admin session. Their direct PHP URLs remain available to authorized administrators. Old PHP login, dashboard, rooms, bookings, and users URLs redirect to React.
 
 
 The original Dockerfile targets a different document root and is omitted. XAMPP is the configured environment for this separation.

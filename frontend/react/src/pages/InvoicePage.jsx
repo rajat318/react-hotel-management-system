@@ -5,7 +5,7 @@ import Loading from '../components/Loading.jsx'
 import useApiResource from '../hooks/useApiResource.js'
 import { bookingDate, bookingMoney } from '../services/bookingFormat.js'
 
-const statusLabels = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', pending: 'Pending', paid: 'Paid' }
+const statusLabels = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', pending: 'Pending', paid: 'Paid', unverified: 'Unverified' }
 const methods = { pay_at_hotel: 'Pay at the hotel', cash: 'Cash', card: 'Card', upi: 'UPI' }
 
 function Invoice({ bookingId }) {
@@ -17,13 +17,17 @@ function Invoice({ bookingId }) {
     </section>
   }
 
+  return <BookingInvoice invoice={invoice} backTo="/rooms" backLabel="Browse rooms" />
+}
+
+export function BookingInvoice({ invoice, backTo, backLabel }) {
   const { guest, hotel, room } = invoice
   const price = (amount) => bookingMoney(amount, invoice.currency)
   return (
     <section className="section booking-invoice">
       <header className="booking-invoice-heading">
         <div><p>Reservation #{invoice.id}</p><h1>{invoice.booking_status === 'confirmed' ? 'Booking confirmed' : 'Booking invoice'}</h1></div>
-        <div className="booking-actions"><Button onClick={() => window.print()}>Print or save as PDF</Button><Button to="/rooms" variant="outline">Browse rooms</Button></div>
+        <div className="booking-actions"><Button onClick={() => window.print()}>Print or save as PDF</Button><Button to={backTo} variant="outline">{backLabel}</Button></div>
       </header>
       <article className="card booking-panel">
         <div className="booking-invoice-heading">

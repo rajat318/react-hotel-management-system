@@ -17,6 +17,9 @@ import LogoutPage from '../pages/LogoutPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import { CustomerComponentPreviewPage } from '../pages/ComponentPreviewPage.jsx'
 import AdminDashboardPage from '../admin/AdminDashboardPage.jsx'
+import AdminRoomsPage from '../admin/AdminRoomsPage.jsx'
+import AdminBookingsPage, { AdminBookingDetailPage, AdminInvoicePage } from '../admin/AdminBookingsPage.jsx'
+import AdminCustomersPage, { AdminCustomerDetailPage } from '../admin/AdminCustomersPage.jsx'
 import { AdminLoginPage, AdminSessionRoutes, ProtectedAdminRoutes } from '../admin/AdminRoutes.jsx'
 
 
@@ -47,6 +50,12 @@ export default function AppRoutes() {
           <Route element={<ProtectedAdminRoutes />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboardPage />} />
+            <Route path="rooms" element={<AdminRoomsPage />} />
+            <Route path="bookings" element={<AdminBookingsPage />} />
+            <Route path="bookings/:id" element={<AdminBookingDetailPage />} />
+            <Route path="bookings/:id/invoice" element={<AdminInvoicePage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="customers/:id" element={<AdminCustomerDetailPage />} />
             <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Route>

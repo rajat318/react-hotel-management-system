@@ -1,3 +1,4 @@
+import { roomImageUrl } from '../services/roomImage.js'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Button from '../components/Button.jsx'
@@ -8,12 +9,6 @@ import { useSession } from '../context/useSession.js'
 function dateToday() {
   const date = new Date()
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
-
-function roomImageUrl(image) {
-  if (!image) return ''
-  if (/^(https?:)?\/\//i.test(image) || image.startsWith('/')) return image
-  return `/react-hotel-management-system/frontend/uploads/rooms/${encodeURIComponent(image)}`
 }
 
 function nightsBetween(checkIn, checkOut) {

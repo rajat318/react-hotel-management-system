@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/../../config/admin_session.php';
 require_once __DIR__ . '/../../services/RequestLimiter.php';
+require_once __DIR__ . '/admin_management.php';
 
 function adminLogin(mysqli $db): void
 {
@@ -95,11 +96,11 @@ function handleAdminRoute(string $route, string $method): void
     $allowed = match ($route) {
         '/admin/auth/login', '/admin/auth/logout' => 'POST',
         '/admin/auth/session', '/admin/dashboard' => 'GET',
-        default => null,
+        default => adminManagementMethods($route),
     };
     if ($allowed === null) apiError(404, 'NOT_FOUND', 'Admin endpoint not found.');
-    if ($method !== $allowed) {
-        apiError(405, 'METHOD_NOT_ALLOWED', "This endpoint only accepts $allowed requests.", ['Allow' => $allowed]);
+    if (!in_array($method, explode(', ', $allowed), true)) {
+        apiError(405, 'METHOD_NOT_ALLOWED', "Allowed methods: $allowed.", ['Allow' => $allowed]);
     }
 
     try {
@@ -119,7 +120,13 @@ function handleAdminRoute(string $route, string $method): void
         }
 
         session_write_close();
-        apiResponse(200, ['success' => true, 'data' => adminDashboard(apiDatabaseConnection())]);
+        $db = apiDatabaseConnection();
+        if ($route === '/admin/dashboard') {
+            apiResponse(200, ['success' => true, 'data' => adminDashboard($db)]);
+        }
+        handleAdminManagement($db, $route, $method);
+    } catch (BookingFailure $error) {
+        apiError($error->status, $error->errorCode, $error->getMessage());
     } catch (Throwable $error) {
         error_log('Admin API operation failed.');
         apiError(503, 'ADMIN_UNAVAILABLE', 'The admin service is temporarily unavailable. Try again later.');
