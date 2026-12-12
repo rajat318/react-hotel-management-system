@@ -1,48 +1,175 @@
-# React Hotel Management System
+# Grand Azure · Hotel Management System
 
-React and Vite serve the customer and admin interfaces. PHP provides JSON APIs, session and CSRF enforcement, protected CSV exports, and read-only room image delivery. MySQL or MariaDB stores application records, and Brevo handles transactional email.
+A full-stack reservation system with a React guest booking experience and an operations dashboard. A PHP REST API manages availability, reservations, invoices, and staff workflows against a MySQL-compatible database.
 
-## Local XAMPP setup
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Brevo](https://img.shields.io/badge/Brevo-0B7A53?style=flat-square)
+![REST API](https://img.shields.io/badge/REST%20API-334155?style=flat-square)
 
-1. Place the project at C:/xampp/htdocs/react-hotel-management-system. Enable Apache mod_rewrite and allow FileInfo, Options and AuthConfig overrides for this directory. Enable the PHP mysqli, mbstring, fileinfo and cURL extensions.
-2. Run composer install from the project root. Copy .env.example to .env and configure the isolated database connection. Keep .env local. Leave Brevo credentials blank for development tests.
-3. For a fresh local installation, create the react_hotel_management_dev schema as a database administrator and import backend/database/database.sql. Give a dedicated react_hotel_app account only SELECT, INSERT, UPDATE and DELETE on that schema. The application refuses the original hotel_db schema and does not create or migrate tables at runtime. For an existing installation, apply only the missing 001, 002 and 003 migrations from backend/database/migrations in order. Phase 9 adds no database migration. Provision an active admin with a unique PHP password_hash value in the isolated database.
-4. From frontend/react run npm ci and npm run build. Open http://localhost/react-hotel-management-system/ for the customer app or http://localhost/react-hotel-management-system/admin/login for the admin sign-in. Browser refresh and direct links use the same project base. Use the trailing slash for the root URL if your local Apache Alias requires it.
-5. For hot reload, run npm run dev from frontend/react with Apache running, then open the URL printed by Vite. Vite proxies the project's API and static uploads to Apache. The build and dev server use the same PHP and MySQL backend.
+**Verified in a private local demo.** Online deployment and live Brevo delivery are pending.
 
-## Project layout
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Local setup](#local-setup) · [Security and verification](#security-and-verification)
 
-| Path | Purpose |
-|---|---|
-| frontend/react | JSX customer and admin routes, Vite source, responsive styles, and assets |
-| api/v1 | PHP API entry point and routing |
-| backend/api/v1, backend/config, backend/services | API handlers, database configuration, sessions, booking logic, media handling, and Brevo |
-| backend/database | Fresh schema, catalog fixtures, and incremental migrations |
-| frontend/uploads | Existing facility and room images |
-| backend/storage/rooms | Local storage for new room images. Grant PHP write access here |
+## Overview
 
-Apache maps React routes to the built index, keeps API and media paths separate, and denies direct access to backend and configuration files. Earlier React links under frontend/react/dist redirect to their canonical routes, including previously issued reset links. Retired PHP UI URLs return 404.
+This project connects the guest reservation journey with the work hotel staff do after a booking. Guests can find an available room, book a stay, and retrieve an invoice. Staff can manage room inventory, reservations, and day-to-day operations through a separate admin interface. Both React interfaces replaced PHP-rendered pages while retaining the PHP backend and relational database.
 
-## Application behavior
+## Features
 
-- The customer flow supports room search, pay-at-hotel booking, checkout, owned invoices, profile updates, cancellation, and post-stay reviews. Bookings use transactions and room locks, and invoices retain their stored price and guest details. Paid online checkout is outside the current scope.
-- Admin uses its own session cookie and CSRF token. Rooms, Bookings, Customers, Staff, Reviews, Reports, and Settings are available from the React sidebar. Room changes respect existing reservations. Disabling customer or staff records preserves history. Rejecting a review removes it from public results while preserving moderation history.
-- Reports include recorded cash or pay-at-hotel payments and exclude unverified online payment flags. Date filters use booking creation dates. Occupancy counts reserved room-nights against current room inventory because the project has no historical maintenance ledger.
-- Maintenance mode hides the customer frontend while admin sign-in and admin management remain accessible. Facilities are read-only. The About contact form displays feedback locally and has no message delivery API.
+### Guest experience
 
-## Email configuration and verification
+- Browse rooms and facilities, check availability by date and guest count, and complete a pay-at-hotel checkout.
+- Create an account, recover a password, and manage profile details and booking history.
+- Cancel eligible reservations and submit reviews for completed stays.
+- View an account-protected invoice with historical booking details, then print it or save it as a PDF through the browser.
 
-Set PASSWORD_RESET_PAGE_URL to the absolute canonical reset route, for example http://127.0.0.1/react-hotel-management-system/reset-password. Use HTTPS outside loopback. Reset tokens are single use, expire after 30 minutes, and reach React through a URL fragment that the app removes from the address bar. A successful reset invalidates the customer's older sessions.
+### Admin dashboard
 
-Before enabling real email, configure the Brevo sender and credentials in .env. Enable per-contact tracking consent and disable stored previews for the recovery sender. [Brevo tracking settings](https://help.brevo.com/hc/en-us/articles/37113920427922-About-email-tracking-pixels-and-the-CNIL-recommendation-in-Brevo) · [Preview retention](https://help.brevo.com/hc/en-us/articles/4415743225746-Configure-a-custom-retention-period-for-your-transactional-logs-and-email-previews)
+- View booking activity, room inventory, and recorded revenue.
+- Manage room types, availability, validated room images, and reservation status transitions.
+- Manage customer account access, staff records, and payroll history.
+- Moderate reviews before they appear publicly, export filtered booking reports as CSV, and manage hotel settings and maintenance mode.
 
-Live Brevo delivery remains unverified. Local password recovery tests use a mocked sender and disposable records in the isolated database. Run npm run lint and npm run build from frontend/react, and php -l against the application PHP files.
+## Screenshots
 
-## Production host checklist
+Actual local application captures using synthetic test data.
 
-1. Provision a supported and fully patched Apache 2.4 release, PHP 8.3 or newer with mysqli, mbstring, fileinfo and cURL, and a maintained MySQL or MariaDB server. Use Node.js and Composer on the build host. Serve React and the API from the same HTTPS origin under /react-hotel-management-system/.
-2. Create an empty react_hotel_management_dev schema on a separate production database server and import backend/database/database.sql. Grant the dedicated react_hotel_app user SELECT, INSERT, UPDATE and DELETE on that schema. Provision a unique active admin credential. Keep developer records and credentials out of the production installation. Apply subsequent migrations with a separate migration account.
-3. Set APP_ENV=production, a private DB connection, and the absolute HTTPS PASSWORD_RESET_PAGE_URL. Point Apache at the release with the same rewrite overrides as local setup. Configure the entire site to use HTTPS. Redirect browser HTTP navigation at Apache and reject plaintext API traffic at the edge. With TLS termination upstream, arrange for trusted server configuration to set PHP's HTTPS flag after validating the upstream connection. The API ignores client-supplied forwarded scheme headers.
-4. In production PHP configuration turn off display_errors, display_startup_errors and expose_php, turn on log_errors and zend.exception_ignore_args, and keep logs and session storage outside web access. Restrict writes to the room upload directory, private session storage and any required runtime directories. Back up the database and uploads and test restoration.
-5. Run composer install --no-dev --optimize-autoloader, then npm ci and npm run build from frontend/react. Verify route refresh, protected file responses, secure cookies, maintenance-mode admin access, a booking and invoice, and recovery with mocked delivery in a staging environment.
-6. Before enabling live mail, verify the Brevo sender domain, use environment-managed credentials and get approval for controlled delivery to a designated test mailbox. The About form does not send messages. Publish a working contact channel before public launch if visitors need one.
+| Desktop checkout | Mobile invoice |
+| :---: | :---: |
+| <img src="docs/screenshots/checkout-desktop.png" alt="Desktop checkout with guest details, stay dates, and the pay-at-hotel total" width="650"> | <img src="docs/screenshots/invoice-mobile.png" alt="Mobile booking confirmation and invoice with itemized charges and print controls" width="230"> |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Guest["Guest browser"] --> Apache["Apache<br/>HTTPS and route rewrites"]
+    Admin["Admin browser"] --> Apache
+    Apache --> React["React + Vite<br/>customer and admin routes"]
+    Apache --> PHP["PHP REST API<br/>sessions, CSRF, and authorization"]
+    PHP --> DB[("MySQL / MariaDB<br/>reservations and hotel records")]
+    PHP --> Media["Persistent room-image storage"]
+    PHP --> Brevo["Brevo REST API<br/>booking and recovery email"]
+```
+
+Apache serves React routes and static assets and routes same-origin API requests to PHP. PHP authorizes customer invoices and admin CSV exports. It serves uploaded room images through a media endpoint and calls Brevo over HTTPS. The booking is committed before confirmation email is attempted.
+
+### Project structure
+
+```text
+.
+├── .env.example                  # Server-side environment template
+├── .htaccess                     # React routing and direct-access rules
+├── composer.json                 # PHP dependencies
+├── api/v1/                       # PHP entry point and API rewrites
+├── backend/
+│   ├── api/v1/                   # Customer and admin API handlers
+│   ├── config/                   # Environment and session configuration
+│   ├── database/
+│   │   ├── database.sql          # Current schema and catalog fixtures
+│   │   └── migrations/           # Incremental upgrades for older databases
+│   └── services/                 # Booking locks, rate limits, images, and mail
+├── frontend/
+│   ├── react/
+│   │   ├── src/
+│   │   │   ├── admin/            # Admin interface
+│   │   │   ├── pages/            # Customer screens
+│   │   │   ├── components/       # Shared UI
+│   │   │   ├── context/          # React session state
+│   │   │   ├── routes/           # Route protection
+│   │   │   └── services/         # API clients
+│   │   └── vite.config.js
+│   └── uploads/                  # Existing facility and room images
+└── docs/screenshots/             # Local application captures
+```
+
+New room images are written to the runtime directory `backend/storage/rooms/`. Give PHP write access and preserve this directory across releases.
+
+## Local setup
+
+Use XAMPP or equivalent with Apache, PHP 8.3+, and MySQL or MariaDB. Enable Apache `mod_rewrite` and allow `FileInfo`, `Options`, and `AuthConfig` overrides. Enable PHP sessions, `mysqli` with `mysqlnd`, `mbstring`, `fileinfo`, and `curl`. Install Composer and use Node.js 22.13+ on the Node 22 line or a newer supported LTS release.
+
+### 1. Install dependencies and copy the environment template
+
+From PowerShell on Windows, with access to the repository:
+
+```powershell
+Set-Location C:/xampp/htdocs
+git clone https://github.com/rajat318/react-hotel-management-system.git
+Set-Location react-hotel-management-system
+composer install
+Copy-Item .env.example .env
+```
+
+### 2. Set up the isolated database
+
+1. In phpMyAdmin or the MySQL CLI, create an empty `react_hotel_management_dev` schema with `utf8mb4`. Import [the fresh schema](backend/database/database.sql) as a database administrator. It includes catalog fixtures and the changes from migrations `001`–`003`.
+2. Create a dedicated `react_hotel_app` database user with a unique password. Grant it only `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on that schema, then enter the connection settings in `.env`. The application enforces the schema and username and refuses `hotel_db`.
+3. For an existing isolated schema, back it up and apply only the missing [migrations](backend/database/migrations) in order using an administrator or migration account.
+4. To use the admin panel, provision a local user with `role = 'admin'` and `status = 'active'`. Store a hash from PHP `password_hash()` using a unique password.
+
+### 3. Build and open the app
+
+```powershell
+Set-Location frontend/react
+npm ci
+npm run build
+```
+
+With Apache and the database running, open the [customer site](http://localhost/react-hotel-management-system/) or [admin sign-in](http://localhost/react-hotel-management-system/admin/login). Use the same project path when opening direct URLs. For hot reload, run `npm run dev` in `frontend/react` and use the URL Vite prints. Vite proxies API and existing upload requests to local Apache.
+
+### Environment variables
+
+Copy [.env.example](.env.example). Keep the real `.env` out of Git and out of frontend build variables.
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_ENV` | Use `local` for loopback development and `production` on hosted environments. |
+| `DB_HOST`, `DB_PORT` | Database host and port. The template uses `127.0.0.1` and `3306`. |
+| `DB_NAME`, `DB_USER` | Use `react_hotel_management_dev` and `react_hotel_app`. |
+| `DB_PASS` | Set a unique database password locally. |
+| `PASSWORD_RESET_PAGE_URL` | Absolute URL ending in `/react-hotel-management-system/reset-password`. Use HTTPS on hosted environments. |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Server-side Brevo credentials and authenticated sender. Leave blank for local tests. |
+
+## Security and verification
+
+- **Sessions and authorization.** Separate admin and customer sessions, role and ownership checks, CSRF validation on write requests, session rotation, and HTTPS enforcement for production API requests.
+- **Account recovery.** Rate-limited requests with generic responses, hashed single-use reset tokens with a 30-minute expiry, and invalidation of older customer sessions after a password change.
+- **Booking concurrency.** Booking creation and inventory-sensitive status transitions check availability under a database transaction and room lock. An idempotency key prevents duplicate reservations when checkout is retried. Invoice snapshots preserve booking-time guest and price details.
+- **Data handling.** Prepared SQL statements, validated room image types and sizes, protected configuration paths, and revenue reports that exclude unverified online payment flags.
+
+The local readiness audit passed React lint, the production build, and syntax checks for 19 PHP files. It also verified fresh schema setup and migration replay, customer checkout and invoice access, conflicting and duplicate reservations, admin permissions and maintenance access, CSV exports, and both email flows with mocked delivery.
+
+```powershell
+# From the repository root
+git ls-files '*.php' | ForEach-Object {
+    php -l $_
+    if ($LASTEXITCODE -ne 0) { throw "PHP lint failed: $_" }
+}
+
+Set-Location frontend/react
+npm run lint
+npm run build
+```
+
+## Hosting checklist
+
+1. Use patched Apache, a supported PHP branch, and a maintained MySQL or MariaDB release. Serve React and PHP from the same HTTPS origin under `/react-hotel-management-system/`. Redirect browser HTTP navigation at the edge and reject plaintext API requests. Behind a TLS proxy, configure trusted server metadata so PHP sees HTTPS.
+2. Use a fresh database on a separate host or instance with the required schema and restricted user. Import only the source schema and catalog fixtures, provision a unique admin, and keep local customer and QA records out of the hosted environment.
+3. Install Composer dependencies with `composer install --no-dev --optimize-autoloader` and deploy the Vite build. Set `APP_ENV=production`, the database connection, and the canonical HTTPS reset URL. Set `display_errors`, `display_startup_errors`, and `expose_php` off. Enable `log_errors` and `zend.exception_ignore_args`, keep logs and sessions private, and give PHP write access to the persistent room-image directory.
+4. Back up the database and uploaded images together, verify restoration, and keep the previous release for rollback. Repeat route refresh, permission, booking, invoice, upload, and maintenance checks on private staging.
+5. Before enabling Brevo, authenticate the sender domain, configure a staging key, disable recovery tracking and stored previews, and get approval to send a password reset and booking confirmation to a controlled test mailbox. [Brevo tracking settings](https://help.brevo.com/hc/en-us/articles/37113920427922-About-email-tracking-pixels-and-the-CNIL-recommendation-in-Brevo) · [Preview retention](https://help.brevo.com/hc/en-us/articles/4415743225746-Configure-a-custom-retention-period-for-your-transactional-logs-and-email-previews)
+
+## Known limitations and next steps
+
+- Online deployment and live Brevo delivery remain pending. The next milestone is a private HTTPS staging verification.
+- Checkout supports pay-at-hotel reservations. Online payment processing and refunds are outside the current scope.
+- Facilities are read-only, and the About form provides local feedback without sending a message.
+- Occupancy uses current inventory because historical maintenance data is unavailable. Report date filters use booking creation dates.
+
+## Developer
+
+**Rajat Banerjee** · [GitHub](https://github.com/rajat318) · [LinkedIn](https://www.linkedin.com/in/rajatbanerjee1224/)
