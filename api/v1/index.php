@@ -39,7 +39,9 @@ $route = $prefixPosition === false
 $route = $route === '/' ? '/' : rtrim($route, '/');
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
-$needsSession = in_array($route, ['/auth/csrf', '/auth/session'], true)
+$isBookingRoute = $route === '/bookings'
+    || preg_match('#^/(?:rooms/[0-9]+/availability|bookings/[0-9]+(?:/invoice)?)$#D', $route);
+$needsSession = $isBookingRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
     || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 if ($needsSession) {
     require_once dirname(__DIR__, 2) . '/backend/config/session.php';
@@ -54,6 +56,11 @@ if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
     if (!is_string($expectedToken) || $expectedToken === '' || !is_string($submittedToken) || !hash_equals($expectedToken, $submittedToken)) {
         apiError(403, 'CSRF_INVALID', 'The request token is missing or invalid.');
     }
+}
+
+if ($isBookingRoute) {
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/bookings.php';
+    handleBookingRoute($route, $method);
 }
 
 if ($route === '/auth/csrf') {
@@ -257,7 +264,7 @@ if ($route === '/rooms') {
         if ($maxPrice !== false) { $conditions[] = 'r.price_per_night <= ?'; $types .= 'd'; $params[] = (float) $maxPrice; }
         if ($guests !== false) { $conditions[] = 'r.capacity >= ?'; $types .= 'i'; $params[] = (int) $guests; }
         if ($checkIn !== '') {
-            $conditions[] = "r.id NOT IN (SELECT room_id FROM bookings WHERE booking_status='confirmed' AND check_in < ? AND check_out > ?)";
+            $conditions[] = "r.id NOT IN (SELECT room_id FROM bookings WHERE booking_status IN ('confirmed','completed') AND check_in < ? AND check_out > ?)";
             $types .= 'ss'; $params[] = $checkOut; $params[] = $checkIn;
         }
         $roomStatement = $connection->prepare(

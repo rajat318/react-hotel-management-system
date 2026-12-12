@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Button from '../components/Button.jsx'
 import Loading from '../components/Loading.jsx'
 import useApiResource from '../hooks/useApiResource.js'
@@ -33,13 +33,18 @@ function RoomPhoto({ image, name }) {
 
 export default function RoomDetailsPage() {
   const { roomId } = useParams()
+  const navigate = useNavigate()
   const [query] = useSearchParams()
   const { session } = useSession()
   const resource = useApiResource(`/rooms/${encodeURIComponent(roomId)}`)
   const room = resource.data?.room
   const [checkIn, setCheckIn] = useState(query.get('check_in') || '')
   const [checkOut, setCheckOut] = useState(query.get('check_out') || '')
-  const [guests, setGuests] = useState('1')
+  const [guests, setGuests] = useState(query.get('guests') || '1')
+  const requestedGuests = Number(guests)
+  const selectedGuests = Number.isInteger(requestedGuests) && requestedGuests >= 1 && requestedGuests <= Number(room?.capacity)
+    ? requestedGuests
+    : 1
   const nights = nightsBetween(checkIn, checkOut)
   const nightlyPrice = Number(room?.price_per_night || 0)
   const average = resource.data?.averageRating
@@ -89,19 +94,24 @@ export default function RoomDetailsPage() {
         <aside className="room-booking-sidebar">
           <div className="card room-booking-card">
             <p className="room-nightly-price"><strong>₹{nightlyPrice.toLocaleString('en-IN')}</strong><span> / night</span></p>
-            {authenticated ? (
-              <form method="GET" action="/react-hotel-management-system/frontend/user/pages/checkout.php" onSubmit={(event) => {
+            {room.status !== 'available' ? (
+              <p role="status">This room is currently unavailable.</p>
+            ) : authenticated ? (
+              <form onSubmit={(event) => {
+                event.preventDefault()
                 if (nights <= 0) {
-                  event.preventDefault()
                   event.currentTarget.elements.check_out.setCustomValidity('Check-out must be after check-in.')
                   event.currentTarget.reportValidity()
                   event.currentTarget.elements.check_out.setCustomValidity('')
+                  return
                 }
+                const selection = new URLSearchParams(new FormData(event.currentTarget))
+                navigate('/checkout?' + selection.toString())
               }}>
                 <input type="hidden" name="room_id" value={room.id} />
                 <div className="form-group"><label htmlFor="detail-check-in">Check-in Date</label><input id="detail-check-in" type="date" name="check_in" min={dateToday()} value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required /></div>
                 <div className="form-group"><label htmlFor="detail-check-out">Check-out Date</label><input id="detail-check-out" type="date" name="check_out" min={checkIn || dateToday()} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required /></div>
-                <div className="form-group"><label htmlFor="detail-guests">Guests</label><select id="detail-guests" name="guests" value={guests} onChange={(event) => setGuests(event.target.value)}>{Array.from({ length: Number(room.capacity) }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number} Guest{number > 1 ? 's' : ''}</option>)}</select></div>
+                <div className="form-group"><label htmlFor="detail-guests">Guests</label><select id="detail-guests" name="guests" value={selectedGuests} onChange={(event) => setGuests(event.target.value)}>{Array.from({ length: Number(room.capacity) }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number} Guest{number > 1 ? 's' : ''}</option>)}</select></div>
                 <div className="room-price-preview" aria-live="polite"><div><span>Price/night</span><span>₹{nightlyPrice.toLocaleString('en-IN')}</span></div>{nights > 0 ? <><div className="room-price-line"><span>₹{nightlyPrice.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}</span><span>₹{(nightlyPrice * nights).toLocaleString('en-IN')}</span></div><div className="room-total-line"><strong>Total</strong><strong>₹{(nightlyPrice * nights).toLocaleString('en-IN')}</strong></div></> : <div className="room-price-line"><strong>Select valid dates to see total</strong></div>}</div>
                 <Button type="submit" className="room-booking-submit">Proceed to Checkout</Button>
               </form>

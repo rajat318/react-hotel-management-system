@@ -8,6 +8,8 @@ import MaintenancePage from '../pages/MaintenancePage.jsx'
 import RoomsPage from '../pages/RoomsPage.jsx'
 import RoomDetailsPage from '../pages/RoomDetailsPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
+import CheckoutPage from '../pages/CheckoutPage.jsx'
+import InvoicePage from '../pages/InvoicePage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import LogoutPage from '../pages/LogoutPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
@@ -31,8 +33,8 @@ export default function AppRoutes() {
           <Route path="register" element={<RegisterPage />} />
           <Route path="logout" element={<LogoutPage />} />
           <Route path="account" element={<Placeholder title="My Account" />} />
-          <Route path="checkout" element={<Placeholder title="Confirm Your Booking" />} />
-          <Route path="invoice/:bookingId" element={<Placeholder title="Booking Invoice" />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="invoice/:bookingId" element={<InvoicePage />} />
         </Route>
         <Route path="maintenance" element={<MaintenancePage />} />
         <Route path="/__preview" element={<CustomerComponentPreviewPage />} />

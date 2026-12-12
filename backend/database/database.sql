@@ -52,7 +52,12 @@ CREATE TABLE IF NOT EXISTS bookings (
     payment_status ENUM('pending','paid') DEFAULT 'pending',
     booking_status ENUM('confirmed','cancelled','completed') DEFAULT 'confirmed',
     special_requests TEXT,
+    request_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    request_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    invoice_snapshot JSON NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY bookings_customer_request (user_id, request_key),
+    KEY bookings_room_stay (room_id, booking_status, check_in, check_out),
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
