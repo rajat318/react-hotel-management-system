@@ -36,11 +36,48 @@ This project connects the guest reservation journey with the work hotel staff do
 
 ## Screenshots
 
-Actual local application captures using synthetic test data.
+Captured from the running application in XAMPP with synthetic demo data. Desktop views are 1440 × 900 and mobile views are 390 × 844.
+
+### Customer Interface
+
+| Homepage | Room listing |
+| :---: | :---: |
+| ![Homepage](docs/screenshots/customer/homepage.webp) | ![Room listing](docs/screenshots/customer/rooms.webp) |
+| **Room details** | **Booking checkout** |
+| ![Room details](docs/screenshots/customer/room-details.webp) | ![Booking checkout](docs/screenshots/customer/checkout.webp) |
+| **Customer login** | **Registration** |
+| ![Customer login](docs/screenshots/customer/login.webp) | ![Registration](docs/screenshots/customer/registration.webp) |
+| **My Account** | **Booking invoice** |
+| ![My Account](docs/screenshots/customer/my-account.webp) | ![Booking invoice](docs/screenshots/customer/invoice.webp) |
+
+### Admin Dashboard
+
+| Admin login | Dashboard overview |
+| :---: | :---: |
+| ![Admin login](docs/screenshots/admin/login.webp) | ![Dashboard overview](docs/screenshots/admin/dashboard.webp) |
+| **Room management** | **Booking management** |
+| ![Room management](docs/screenshots/admin/rooms.webp) | ![Booking management](docs/screenshots/admin/bookings.webp) |
+| **Customer management** | **Staff management** |
+| ![Customer management](docs/screenshots/admin/customers.webp) | ![Staff management](docs/screenshots/admin/staff.webp) |
+| **Review moderation** | **Reports and analytics** |
+| ![Review moderation](docs/screenshots/admin/reviews.webp) | ![Reports and analytics](docs/screenshots/admin/reports.webp) |
+| **Hotel settings** |  |
+| ![Hotel settings](docs/screenshots/admin/settings.webp) |  |
+
+### Mobile Responsive Preview
+
+| Homepage | Room listing | My Account |
+| :---: | :---: | :---: |
+| ![Homepage on mobile](docs/screenshots/customer/mobile-homepage.webp) | ![Room listing on mobile](docs/screenshots/customer/mobile-rooms.webp) | ![My Account on mobile](docs/screenshots/customer/mobile-my-account.webp) |
+
+<details>
+<summary>Earlier checkout and full-length mobile invoice captures</summary>
 
 | Desktop checkout | Mobile invoice |
 | :---: | :---: |
 | <img src="docs/screenshots/checkout-desktop.png" alt="Desktop checkout with guest details, stay dates, and the pay-at-hotel total" width="650"> | <img src="docs/screenshots/invoice-mobile.png" alt="Mobile booking confirmation and invoice with itemized charges and print controls" width="230"> |
+
+</details>
 
 ## Architecture
 
