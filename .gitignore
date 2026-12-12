@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+vendor/
+dist/
+dist-ssr/
+*.local
+*.log
+composer
+composer.bat
+composer.phar

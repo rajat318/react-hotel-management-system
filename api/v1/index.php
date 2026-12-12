@@ -1,0 +1,370 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, private');
+header('X-Content-Type-Options: nosniff');
+
+function apiResponse(int $status, array $body, array $headers = []): void
+{
+    http_response_code($status);
+    foreach ($headers as $name => $value) {
+        header($name . ': ' . $value);
+    }
+
+    try {
+        echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    } catch (JsonException $exception) {
+        http_response_code(500);
+        echo '{"success":false,"error":{"code":"INTERNAL_ERROR","message":"The request could not be completed."}}';
+    }
+    exit;
+}
+
+function apiError(int $status, string $code, string $message, array $headers = []): void
+{
+    apiResponse($status, [
+        'success' => false,
+        'error' => ['code' => $code, 'message' => $message],
+    ], $headers);
+}
+
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$requestPath = is_string($requestPath) ? $requestPath : '/';
+$apiPrefix = '/api/v1';
+$prefixPosition = strpos($requestPath, $apiPrefix);
+$route = $prefixPosition === false
+    ? ''
+    : '/' . ltrim(substr($requestPath, $prefixPosition + strlen($apiPrefix)), '/');
+$route = $route === '/' ? '/' : rtrim($route, '/');
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+$needsSession = in_array($route, ['/auth/csrf', '/auth/session'], true)
+    || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
+if ($needsSession) {
+    require_once dirname(__DIR__, 2) . '/backend/config/session.php';
+    if (!startProjectSession()) {
+        apiError(500, 'SESSION_UNAVAILABLE', 'The session could not be started.');
+    }
+}
+
+if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+    $expectedToken = $_SESSION['_api_csrf_token'] ?? '';
+    $submittedToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($expectedToken) || $expectedToken === '' || !is_string($submittedToken) || !hash_equals($expectedToken, $submittedToken)) {
+        apiError(403, 'CSRF_INVALID', 'The request token is missing or invalid.');
+    }
+}
+
+if ($route === '/auth/csrf') {
+    if ($method !== 'GET') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    }
+
+    if (!isset($_SESSION['_api_csrf_token']) || !is_string($_SESSION['_api_csrf_token'])) {
+        try {
+            $_SESSION['_api_csrf_token'] = bin2hex(random_bytes(32));
+        } catch (Throwable $exception) {
+            apiError(500, 'CSRF_UNAVAILABLE', 'A request token could not be created.');
+        }
+    }
+
+    apiResponse(200, [
+        'success' => true,
+        'data' => ['csrfToken' => $_SESSION['_api_csrf_token']],
+    ]);
+}
+
+if ($route === '/auth/session') {
+    if ($method !== 'GET') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    }
+
+    $user = null;
+    $role = null;
+
+    if (isset($_SESSION['admin_id'])) {
+        $role = 'admin';
+        $user = [
+            'id' => (int) $_SESSION['admin_id'],
+            'name' => (string) ($_SESSION['admin_name'] ?? 'Admin'),
+        ];
+    } elseif (isset($_SESSION['user_id'])) {
+        $role = 'user';
+        $user = [
+            'id' => (int) $_SESSION['user_id'],
+            'name' => (string) ($_SESSION['user_name'] ?? 'Guest'),
+        ];
+    }
+
+    apiResponse(200, [
+        'success' => true,
+        'data' => [
+            'authenticated' => $user !== null,
+            'role' => $role,
+            'user' => $user,
+        ],
+    ]);
+}
+
+if (in_array($route, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
+    if ($method !== 'POST') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts POST requests.', ['Allow' => 'POST']);
+    }
+
+    if ($route === '/auth/logout') {
+        unset($_SESSION['user_id'], $_SESSION['user_name']);
+        if (!session_regenerate_id(true)) {
+            apiError(500, 'LOGOUT_FAILED', 'Could not safely end the customer session.');
+        }
+        apiResponse(200, ['success' => true, 'data' => ['message' => 'You have been signed out.']]);
+    }
+
+    $requestBody = json_decode((string) file_get_contents('php://input'), true);
+    if (!is_array($requestBody)) {
+        apiError(400, 'INVALID_JSON', 'The request body must be valid JSON.');
+    }
+
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    $connection = apiDatabaseConnection();
+
+    if ($route === '/auth/login') {
+        $email = trim((string) ($requestBody['email'] ?? ''));
+        $password = (string) ($requestBody['password'] ?? '');
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+            apiError(422, 'VALIDATION_ERROR', 'Enter a valid email address and password.');
+        }
+
+        $statement = $connection->prepare("SELECT id, name, password FROM users WHERE email=? AND role='user' AND status='active' LIMIT 1");
+        if (!$statement) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
+        $statement->bind_param('s', $email);
+        if (!$statement->execute()) apiError(503, 'AUTH_UNAVAILABLE', 'Sign-in is temporarily unavailable.');
+        $user = $statement->get_result()->fetch_assoc();
+        if (!$user || !password_verify($password, $user['password'])) {
+            apiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+        }
+        if (!session_regenerate_id(true)) apiError(500, 'LOGIN_FAILED', 'Could not safely start your customer session.');
+        $_SESSION['user_id'] = (int) $user['id'];
+        $_SESSION['user_name'] = (string) $user['name'];
+        apiResponse(200, ['success' => true, 'data' => [
+            'message' => 'Sign-in successful.',
+            'user' => ['id' => (int) $user['id'], 'name' => (string) $user['name']],
+        ]]);
+    }
+
+    $name = trim((string) ($requestBody['name'] ?? ''));
+    $email = trim((string) ($requestBody['email'] ?? ''));
+    $phone = trim((string) ($requestBody['phone'] ?? ''));
+    $password = (string) ($requestBody['password'] ?? '');
+    $confirmPassword = (string) ($requestBody['confirm_password'] ?? '');
+    if ($name === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '' || $confirmPassword === '') {
+        apiError(422, 'VALIDATION_ERROR', 'Complete all required fields with a valid email address.');
+    }
+    if ($password !== $confirmPassword) apiError(422, 'PASSWORD_MISMATCH', 'Passwords do not match.');
+    if (strlen($password) < 6) apiError(422, 'PASSWORD_TOO_SHORT', 'Password must be at least 6 characters.');
+
+    $check = $connection->prepare('SELECT id FROM users WHERE email=? LIMIT 1');
+    if (!$check) apiError(503, 'REGISTRATION_UNAVAILABLE', 'Registration is temporarily unavailable.');
+    $check->bind_param('s', $email);
+    if (!$check->execute()) apiError(503, 'REGISTRATION_UNAVAILABLE', 'Registration is temporarily unavailable.');
+    if ($check->get_result()->num_rows > 0) apiError(409, 'EMAIL_EXISTS', 'Email already registered.');
+
+    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+    if (!is_string($hashedPassword)) apiError(500, 'REGISTRATION_FAILED', 'Could not create the account. Please try again.');
+    $insert = $connection->prepare('INSERT INTO users (name, email, phone, password) VALUES (?,?,?,?)');
+    if (!$insert) apiError(503, 'REGISTRATION_UNAVAILABLE', 'Registration is temporarily unavailable.');
+    $insert->bind_param('ssss', $name, $email, $phone, $hashedPassword);
+    if (!$insert->execute()) {
+        if ($connection->errno === 1062) apiError(409, 'EMAIL_EXISTS', 'Email already registered.');
+        apiError(500, 'REGISTRATION_FAILED', 'Registration failed. Try again.');
+    }
+    apiResponse(201, ['success' => true, 'data' => ['message' => 'Account created successfully. You can now sign in.']]);
+}
+
+if ($route === '/settings/public') {
+    if ($method !== 'GET') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    }
+
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    $connection = apiDatabaseConnection();
+    $keys = ['hotel_name', 'hotel_email', 'hotel_phone', 'hotel_address', 'maintenance_mode'];
+    $placeholders = implode(',', array_fill(0, count($keys), '?'));
+    $statement = $connection->prepare("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ($placeholders)");
+    if (!$statement) {
+        apiError(500, 'DATA_UNAVAILABLE', 'Hotel settings could not be loaded.');
+    }
+    [$nameKey, $emailKey, $phoneKey, $addressKey, $maintenanceKey] = $keys;
+    $statement->bind_param('sssss', $nameKey, $emailKey, $phoneKey, $addressKey, $maintenanceKey);
+    if (!$statement->execute()) {
+        apiError(500, 'DATA_UNAVAILABLE', 'Hotel settings could not be loaded.');
+    }
+
+    $settings = [
+        'hotel_name' => 'Grand Azure Hotel',
+        'hotel_email' => 'info@grandazure.com',
+        'hotel_phone' => '+91-9876543210',
+        'hotel_address' => '123 MG Road, Kolkata, WB 700001',
+        'maintenance_mode' => '0',
+    ];
+    $result = $statement->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $settings[$row['setting_key']] = $row['setting_value'];
+    }
+
+    apiResponse(200, [
+        'success' => true,
+        'data' => [
+            'hotel' => [
+                'name' => $settings['hotel_name'],
+                'email' => $settings['hotel_email'],
+                'phone' => $settings['hotel_phone'],
+                'address' => $settings['hotel_address'],
+            ],
+            'maintenanceMode' => $settings['maintenance_mode'] === '1',
+        ],
+    ]);
+}
+
+if ($route === '/rooms') {
+    if ($method !== 'GET') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    }
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    $connection = apiDatabaseConnection();
+    if (!in_array($_GET['featured'] ?? '', ['1', 'true'], true)) {
+        $checkIn = trim((string) ($_GET['check_in'] ?? ''));
+        $checkOut = trim((string) ($_GET['check_out'] ?? ''));
+        $typeId = filter_var($_GET['type'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $maxPrice = filter_var($_GET['max_price'] ?? '', FILTER_VALIDATE_FLOAT, ['options' => ['min_range' => 0]]);
+        $guests = filter_var($_GET['guests'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+        foreach (['check_in' => $checkIn, 'check_out' => $checkOut] as $dateField => $dateValue) {
+            if ($dateValue !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateValue) || DateTime::createFromFormat('!Y-m-d', $dateValue)?->format('Y-m-d') !== $dateValue)) {
+                apiError(400, 'INVALID_QUERY', "The $dateField value must be a valid YYYY-MM-DD date.");
+            }
+        }
+        if (($checkIn === '') !== ($checkOut === '') || ($checkIn !== '' && $checkOut <= $checkIn)) {
+            apiError(400, 'INVALID_QUERY', 'Provide both dates, with check-out after check-in.');
+        }
+        if (isset($_GET['type']) && $_GET['type'] !== '' && $typeId === false) apiError(400, 'INVALID_QUERY', 'Room type must be a positive integer.');
+        if (isset($_GET['max_price']) && $_GET['max_price'] !== '' && $maxPrice === false) apiError(400, 'INVALID_QUERY', 'Maximum price must be a non-negative number.');
+        if (isset($_GET['guests']) && $_GET['guests'] !== '' && $guests === false) apiError(400, 'INVALID_QUERY', 'Guests must be a positive integer.');
+
+        $conditions = ["r.status = 'available'"];
+        $types = '';
+        $params = [];
+        if ($typeId !== false) { $conditions[] = 'r.type_id = ?'; $types .= 'i'; $params[] = (int) $typeId; }
+        if ($maxPrice !== false) { $conditions[] = 'r.price_per_night <= ?'; $types .= 'd'; $params[] = (float) $maxPrice; }
+        if ($guests !== false) { $conditions[] = 'r.capacity >= ?'; $types .= 'i'; $params[] = (int) $guests; }
+        if ($checkIn !== '') {
+            $conditions[] = "r.id NOT IN (SELECT room_id FROM bookings WHERE booking_status='confirmed' AND check_in < ? AND check_out > ?)";
+            $types .= 'ss'; $params[] = $checkOut; $params[] = $checkIn;
+        }
+        $roomStatement = $connection->prepare(
+            'SELECT r.id, r.room_number, r.type_id, r.price_per_night, r.capacity, r.description, r.image, r.amenities, t.name AS type_name FROM rooms r JOIN room_types t ON r.type_id=t.id WHERE ' . implode(' AND ', $conditions) . ' ORDER BY r.id'
+        );
+        if (!$roomStatement) apiError(500, 'DATA_UNAVAILABLE', 'Rooms could not be loaded.');
+        if ($params) {
+            $bind = [$types];
+            foreach ($params as $index => $value) { $bind[] = &$params[$index]; }
+            call_user_func_array([$roomStatement, 'bind_param'], $bind);
+        }
+        if (!$roomStatement->execute()) apiError(500, 'DATA_UNAVAILABLE', 'Rooms could not be loaded.');
+        $rooms = $roomStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+        $typeStatement = $connection->prepare('SELECT id, name FROM room_types ORDER BY id');
+        if (!$typeStatement || !$typeStatement->execute()) apiError(500, 'DATA_UNAVAILABLE', 'Room types could not be loaded.');
+        $roomTypes = $typeStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+        apiResponse(200, ['success' => true, 'data' => ['rooms' => $rooms, 'roomTypes' => $roomTypes, 'total' => count($rooms)]]);
+    }
+    if (!in_array($_GET['featured'] ?? '', ['1', 'true'], true)) {
+        apiError(400, 'INVALID_QUERY', 'The featured=1 query parameter must be 1 or true.');
+    }
+    $roomStatement = $connection->prepare(
+        "SELECT r.id, r.room_number, r.type_id, r.price_per_night, r.capacity, r.description, r.image, r.amenities, t.name AS type_name
+         FROM rooms r
+         JOIN room_types t ON r.type_id = t.id
+         WHERE r.status = 'available'
+         LIMIT 3"
+    );
+    if (!$roomStatement || !$roomStatement->execute()) {
+        apiError(500, 'DATA_UNAVAILABLE', 'Featured rooms could not be loaded.');
+    }
+    $rooms = $roomStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    $typeStatement = $connection->prepare('SELECT id, name FROM room_types ORDER BY id');
+    if (!$typeStatement || !$typeStatement->execute()) {
+        apiError(500, 'DATA_UNAVAILABLE', 'Room types could not be loaded.');
+    }
+    $roomTypes = $typeStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    apiResponse(200, [
+        'success' => true,
+        'data' => ['rooms' => $rooms, 'roomTypes' => $roomTypes],
+    ]);
+}
+
+if (preg_match('#^/rooms/(\d+)$#', $route, $roomRoute)) {
+    if ($method !== 'GET') apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    $connection = apiDatabaseConnection();
+    $roomId = (int) $roomRoute[1];
+    $roomStatement = $connection->prepare('SELECT r.id, r.room_number, r.type_id, r.price_per_night, r.capacity, r.description, r.image, r.amenities, r.status, t.name AS type_name FROM rooms r JOIN room_types t ON r.type_id=t.id WHERE r.id=?');
+    if (!$roomStatement) apiError(500, 'DATA_UNAVAILABLE', 'Room details could not be loaded.');
+    $roomStatement->bind_param('i', $roomId);
+    if (!$roomStatement->execute()) apiError(500, 'DATA_UNAVAILABLE', 'Room details could not be loaded.');
+    $room = $roomStatement->get_result()->fetch_assoc();
+    if (!$room) apiError(404, 'ROOM_NOT_FOUND', 'The requested room was not found.');
+
+    $reviewStatement = $connection->prepare("SELECT rv.id, rv.rating, rv.comment, rv.created_at, u.name AS user_name FROM reviews rv JOIN users u ON rv.user_id=u.id WHERE rv.room_id=? AND rv.status='approved' ORDER BY rv.created_at DESC");
+    $averageStatement = $connection->prepare("SELECT AVG(rating) AS average_rating, COUNT(*) AS total FROM reviews WHERE room_id=? AND status='approved'");
+    if (!$reviewStatement || !$averageStatement) apiError(500, 'DATA_UNAVAILABLE', 'Room reviews could not be loaded.');
+    $reviewStatement->bind_param('i', $roomId);
+    $averageStatement->bind_param('i', $roomId);
+    if (!$reviewStatement->execute()) apiError(500, 'DATA_UNAVAILABLE', 'Room reviews could not be loaded.');
+    $reviews = $reviewStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+    if (!$averageStatement->execute()) apiError(500, 'DATA_UNAVAILABLE', 'Room reviews could not be loaded.');
+    $rating = $averageStatement->get_result()->fetch_assoc();
+    apiResponse(200, ['success' => true, 'data' => [
+        'room' => $room,
+        'reviews' => $reviews,
+        'averageRating' => $rating['average_rating'] !== null ? (float) $rating['average_rating'] : null,
+        'totalReviews' => (int) $rating['total'],
+    ]]);
+}
+
+if ($route === '/facilities') {
+    if ($method !== 'GET') {
+        apiError(405, 'METHOD_NOT_ALLOWED', 'This endpoint only accepts GET requests.', ['Allow' => 'GET']);
+    }
+
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/database.php';
+    $connection = apiDatabaseConnection();
+    $limit = null;
+    if (isset($_GET['limit'])) {
+        $limitValue = filter_var($_GET['limit'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+        if ($limitValue === false) {
+            apiError(400, 'INVALID_QUERY', 'The limit must be an integer from 1 to 100.');
+        }
+        $limit = (int) $limitValue;
+    }
+
+    if ($limit === null) {
+        $facilityStatement = $connection->prepare('SELECT id, name, icon, image, description FROM facilities');
+    } else {
+        $facilityStatement = $connection->prepare('SELECT id, name, icon, image, description FROM facilities LIMIT ?');
+        if ($facilityStatement) {
+            $facilityStatement->bind_param('i', $limit);
+        }
+    }
+    if (!$facilityStatement || !$facilityStatement->execute()) {
+        apiError(500, 'DATA_UNAVAILABLE', 'Hotel facilities could not be loaded.');
+    }
+    $facilities = $facilityStatement->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    apiResponse(200, [
+        'success' => true,
+        'data' => ['facilities' => $facilities],
+    ]);
+}
+
+apiError(404, 'NOT_FOUND', 'The requested API endpoint was not found.');

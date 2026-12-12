@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap');
+
+:root {
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --dark: #1a1a2e;
+  --dark2: #16213e;
+  --slate: #2a2a4a;
+  --white: #f8f6f0;
+  --gray: #8a8a9a;
+  --success: #2ecc71;
+  --danger: #e74c3c;
+  --warning: #f39c12;
+  --info: #3498db;
+  --card-bg: #fff;
+  --border: #e8e4dc;
+  --page-bg: #f5f3ee;
+  --shadow: 0 4px 24px rgb(0 0 0 / 8%);
+  --font-body: 'DM Sans', sans-serif;
+  --font-heading: 'Playfair Display', serif;
+  --sidebar-width: 240px;
+
+  /* Shared scale for the React customer website. */
+  --customer-text-xs: 0.875rem;
+  --customer-text-sm: 0.9375rem;
+  --customer-text-base: 1.0625rem;
+  --customer-text-lead: 1.1875rem;
+  --customer-text-card-title: 1.375rem;
+  --customer-text-subheading: 1.5rem;
+  --customer-text-price: 1.625rem;
+  --customer-text-hero: clamp(3.5rem, 5.5vw, 5.9rem);
+  --customer-title-section: clamp(2rem, 3vw, 2.75rem);
+  --customer-title-page: clamp(2.25rem, 4vw, 3.25rem);
+  --customer-space-1: 0.5rem;
+  --customer-space-2: 0.75rem;
+  --customer-space-3: 1rem;
+  --customer-space-4: 1.5rem;
+  --customer-space-5: 2rem;
+  --customer-space-6: 2.5rem;
+  --customer-space-card: 1.625rem;
+  --customer-space-section: clamp(3.5rem, 5vw, 4.75rem);
+}

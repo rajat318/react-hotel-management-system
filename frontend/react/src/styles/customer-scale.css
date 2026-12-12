@@ -1,0 +1,196 @@
+/* Consistent scale overrides for the React customer experience only. */
+.customer-layout {
+  font-size: var(--customer-text-base);
+  line-height: 1.65;
+}
+
+.customer-layout .section {
+  padding: var(--customer-space-section) clamp(1.5rem, 6vw, 5.5rem);
+}
+
+.customer-layout .navbar {
+  min-height: 88px;
+  padding-inline: clamp(1.5rem, 5vw, 5rem);
+}
+
+.customer-layout .navbar .logo { font-size: clamp(1.7rem, 2vw, 1.95rem); }
+.customer-layout .nav-links { gap: clamp(1.1rem, 2vw, 2rem); }
+.customer-layout .nav-links > a:not(.btn) { font-size: 1.0625rem; letter-spacing: 0.02em; }
+.customer-layout .nav-links .btn { min-height: 44px; padding: 0.7rem 1.15rem; font-size: var(--customer-text-sm); }
+
+.customer-layout .hero {
+  min-height: min(820px, max(680px, 82vh));
+  padding: clamp(4rem, 7vw, 6rem) clamp(1.5rem, 5vw, 5rem);
+}
+
+.customer-layout .hero-content { max-width: 1320px; }
+.customer-layout .hero h1 { margin-bottom: var(--customer-space-3); font-size: var(--customer-text-hero); line-height: 1.08; }
+.customer-layout .hero > .hero-content > p { max-width: 700px; margin-bottom: 2rem; font-size: var(--customer-text-lead); line-height: 1.7; }
+.customer-layout .hero-tag { margin-bottom: 1.25rem; padding: 0.55rem 1.25rem; font-size: var(--customer-text-xs); letter-spacing: 0.12em; }
+
+.customer-layout .search-box {
+  max-width: 1220px;
+  gap: 1.125rem;
+  margin-top: 2rem;
+  padding: clamp(1.5rem, 2.5vw, 2.125rem);
+}
+
+.customer-layout .search-box .form-group { min-width: 145px; }
+.customer-layout .form-group label { margin-bottom: var(--customer-space-1); font-size: var(--customer-text-xs); letter-spacing: 0.035em; }
+.customer-layout .form-group input,
+.customer-layout .form-group select,
+.customer-layout .form-group textarea,
+.customer-layout .form-control { min-height: 48px; padding: 0.75rem 0.9rem; font-size: 1rem; }
+.customer-layout .form-group textarea { min-height: auto; }
+.customer-layout .btn { min-height: 46px; padding: 0.75rem 1.4rem; font-size: var(--customer-text-sm); font-weight: 600; }
+.customer-layout .btn-sm { min-height: 40px; padding: 0.6rem 1rem; font-size: var(--customer-text-xs); }
+
+.customer-layout .search-box > .btn { min-height: 48px; }
+.customer-layout .stats-bar { padding: 3.5rem clamp(1.5rem, 6vw, 5rem); }
+.customer-layout .stats-grid-home { gap: 2rem; }
+.customer-layout .stats-grid-home h3 { margin-bottom: 0.4rem; font-size: clamp(2.5rem, 4vw, 3.25rem); }
+.customer-layout .stats-grid-home p { font-size: var(--customer-text-sm); }
+
+.customer-layout .section-header { margin-bottom: 2.5rem; }
+.customer-layout .section-header .tag { margin-bottom: 0.75rem; font-size: var(--customer-text-xs); letter-spacing: 0.12em; }
+.customer-layout .section-header h1,
+.customer-layout .section-header h2 { margin-bottom: 0.75rem; color: var(--dark); font-size: var(--customer-title-section); line-height: 1.2; }
+.customer-layout .section-header p { max-width: 640px; font-size: var(--customer-text-base); line-height: 1.65; }
+
+.customer-layout .page-header { padding: 4.25rem clamp(1.5rem, 6vw, 5.5rem); }
+.customer-layout .page-header h1 { margin-bottom: 0.6rem; font-size: var(--customer-title-page); line-height: 1.15; }
+.customer-layout .page-header > p { font-size: var(--customer-text-base); }
+.customer-layout .breadcrumb { margin-bottom: 0.9rem; font-size: var(--customer-text-xs); }
+
+.customer-layout .room-filter-form { gap: 1rem; margin-bottom: 2rem; padding: 1.75rem; }
+.customer-layout .room-filter-form .form-group { min-width: 140px; }
+.customer-layout .room-filter-actions { gap: 0.75rem; }
+.customer-layout .room-result-count { margin-bottom: 1.25rem; font-size: var(--customer-text-sm); }
+.customer-layout .rooms-listing .grid-3 { gap: var(--customer-space-5); }
+.customer-layout .rooms-listing .room-card-body { padding: var(--customer-space-card); }
+.customer-layout .rooms-listing .room-card-body .type { font-size: var(--customer-text-xs); }
+.customer-layout .rooms-listing .room-card-body h3 { font-size: var(--customer-text-card-title); }
+.customer-layout .rooms-listing .room-card-description { margin-block: 0.65rem 0.8rem; font-size: var(--customer-text-sm); line-height: 1.6; }
+.customer-layout .rooms-listing .amenities { gap: 0.55rem; margin-block: 0.75rem; }
+.customer-layout .rooms-listing .amenity-tag { padding: 0.35rem 0.75rem; font-size: var(--customer-text-xs); }
+.customer-layout .rooms-listing .room-card-body .price { margin-top: 0.75rem; font-size: var(--customer-text-price); }
+.customer-layout .rooms-listing .room-card-body .price span { font-size: var(--customer-text-xs); }
+.customer-layout .rooms-listing .room-card-footer { min-height: 70px; padding: 0.875rem 1.5rem; }
+.customer-layout .rooms-listing .room-capacity { font-size: var(--customer-text-xs); }
+.customer-layout .rooms-listing .room-card-footer .btn { min-height: 44px; padding: 0.65rem 1.15rem; font-size: var(--customer-text-xs); }
+
+.customer-layout .grid-4 { gap: 1.5rem; }
+.customer-layout .facility-content { gap: 0.75rem; padding: 1.5rem 1.35rem 1.65rem; }
+.customer-layout .facility-content h2 { font-size: var(--customer-text-card-title); line-height: 1.3; }
+.customer-layout .facility-content p { font-size: var(--customer-text-sm); line-height: 1.65; }
+
+.customer-layout .about-grid { gap: clamp(2rem, 4vw, 3.5rem); }
+.customer-layout .about-grid > div > h2,
+.customer-layout .about-contact-card > h2 { font-size: var(--customer-text-subheading); }
+.customer-layout .about-copy { font-size: var(--customer-text-base); line-height: 1.8; }
+.customer-layout .about-stat { padding: 1.4rem; }
+.customer-layout .about-stat div { font-size: 2rem; }
+.customer-layout .about-stat span { font-size: var(--customer-text-xs); }
+.customer-layout .about-contact-card { padding: clamp(1.5rem, 3vw, 2.25rem); }
+.customer-layout .contact-detail small { font-size: var(--customer-text-xs); }
+.customer-layout .contact-detail p { font-size: var(--customer-text-sm); line-height: 1.55; }
+
+.customer-layout .room-detail-layout { gap: 2.25rem; }
+.customer-layout .room-detail-image,
+.customer-layout .room-detail-placeholder { height: clamp(320px, 32vw, 440px); }
+.customer-layout .room-info-card,
+.customer-layout .room-reviews-card { padding: clamp(1.5rem, 3vw, 2rem); }
+.customer-layout .room-info-card h2,
+.customer-layout .room-reviews-card h2 { font-size: var(--customer-text-subheading); }
+.customer-layout .room-full-description,
+.customer-layout .room-review-note { font-size: var(--customer-text-base); }
+.customer-layout .room-detail-amenities li { padding: 0.45rem 0.85rem; font-size: var(--customer-text-xs); }
+.customer-layout .room-fact-grid strong { font-size: 1.15rem; }
+.customer-layout .room-review p { font-size: var(--customer-text-sm); line-height: 1.6; }
+.customer-layout .room-booking-card { padding: 1.5rem; }
+.customer-layout .room-price-preview { font-size: var(--customer-text-sm); }
+
+.customer-layout .site-footer { padding: 3.75rem clamp(1.5rem, 6vw, 5.5rem) 2rem; }
+.customer-layout .footer-grid { gap: 2.25rem; margin-bottom: 2.5rem; }
+.customer-layout .footer-grid h2 { margin-bottom: 1rem; font-size: 1.2rem; }
+.customer-layout .footer-grid p,
+.customer-layout .footer-grid address,
+.customer-layout .footer-grid li a,
+.customer-layout .footer-grid address a,
+.customer-layout .footer-grid address span { font-size: var(--customer-text-sm); line-height: 1.7; }
+.customer-layout .footer-grid li { margin-bottom: 0.7rem; }
+.customer-layout .footer-bottom { padding-top: 1.25rem; font-size: var(--customer-text-xs); }
+
+.customer-layout .auth-card { padding: 2.75rem; }
+.customer-layout .auth-card-register { padding: 2.5rem; }
+.customer-layout .auth-subtitle,
+.customer-layout .auth-switch { font-size: var(--customer-text-sm); }
+.customer-layout .auth-home-link { font-size: var(--customer-text-xs); }
+
+.maintenance-page { font-size: var(--customer-text-base); }
+.maintenance-page h1 { font-size: clamp(2.4rem, 5vw, 3.25rem); }
+.maintenance-copy { font-size: var(--customer-text-lead); }
+.maintenance-contact h2 { font-size: 1.125rem; }
+.maintenance-contact p { font-size: var(--customer-text-sm); }
+.maintenance-admin-link { font-size: var(--customer-text-xs); }
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .customer-layout .navbar { min-height: 76px; }
+  .customer-layout .navbar .logo { font-size: 1.65rem; }
+  .customer-layout .navbar-menu-toggle { display: inline-flex; }
+  .customer-layout .nav-links {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+    padding: 0.5rem 5% 1.25rem;
+    background: var(--dark);
+    box-shadow: 0 12px 20px rgb(0 0 0 / 18%);
+  }
+  .customer-layout .nav-links.is-open { display: flex; }
+  .customer-layout .nav-links { gap: 0; }
+  .customer-layout .nav-links > a:not(.btn) { padding: 0.85rem 0.25rem; }
+  .customer-layout .nav-links .btn { align-self: flex-start; margin-top: 0.6rem; }
+}
+
+@media (max-width: 767px) {
+  .customer-layout .section { padding: 3.25rem 1.25rem; }
+  .customer-layout .navbar { min-height: 74px; }
+  .customer-layout .navbar .logo { font-size: 1.55rem; }
+  .customer-layout .hero { min-height: auto; padding: 4rem 1.25rem; }
+  .customer-layout .hero h1 { font-size: clamp(2.65rem, 10vw, 3.5rem); }
+  .customer-layout .hero > .hero-content > p { font-size: 1.05rem; }
+  .customer-layout .search-box { gap: 1rem; margin-top: 1.5rem; padding: 1.35rem; }
+  .customer-layout .search-box .form-group { min-width: 100%; }
+  .customer-layout .search-box > .btn { width: 100%; }
+  .customer-layout .stats-bar { padding: 2.75rem 1.25rem; }
+  .customer-layout .stats-grid-home { gap: 1.5rem 0.75rem; }
+  .customer-layout .stats-grid-home h3 { font-size: 2.15rem; }
+  .customer-layout .stats-grid-home p { font-size: var(--customer-text-xs); }
+  .customer-layout .section-header { margin-bottom: 2rem; }
+  .customer-layout .section-header h1,
+  .customer-layout .section-header h2 { font-size: 2rem; }
+  .customer-layout .page-header { padding: 3rem 1.25rem; }
+  .customer-layout .page-header h1 { font-size: clamp(2rem, 8vw, 2.6rem); }
+  .customer-layout .about-grid { gap: 2rem; }
+  .customer-layout .rooms-listing .grid-3 { gap: 1.25rem; }
+  .customer-layout .rooms-listing .room-card-footer { align-items: center; flex-direction: row; }
+  .customer-layout .rooms-listing .room-card-body { padding: 1.35rem; }
+  .customer-layout .rooms-listing .room-card-footer { padding-inline: 1.35rem; }
+  .customer-layout .grid-4 { gap: 1.25rem; }
+  .customer-layout .footer-grid { gap: 1.75rem 1.25rem; }
+  .customer-layout .site-footer { padding: 3rem 1.25rem 1.5rem; }
+  .customer-layout .auth-card,
+  .customer-layout .auth-card-register { padding: 2rem 1.5rem; }
+}
+
+@media (max-width: 420px) {
+  .customer-layout .section { padding-inline: 1rem; }
+  .customer-layout .rooms-listing .room-card-footer { align-items: center; flex-direction: row; gap: 0.5rem; padding-inline: 1rem; }
+  .customer-layout .rooms-listing .room-card-footer .btn { padding-inline: 0.8rem; }
+  .customer-layout .room-capacity { font-size: 0.8125rem; }
+}
