@@ -41,7 +41,9 @@ $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 $isBookingRoute = $route === '/bookings'
     || preg_match('#^/(?:rooms/[0-9]+/availability|bookings/[0-9]+(?:/invoice)?)$#D', $route);
-$needsSession = $isBookingRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
+$isAccountRoute = in_array($route, ['/account', '/account/profile'], true)
+    || preg_match('#^/bookings/[0-9]+/(?:cancel|reviews)$#D', $route);
+$needsSession = $isBookingRoute || $isAccountRoute || in_array($route, ['/auth/csrf', '/auth/session'], true)
     || !in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 if ($needsSession) {
     require_once dirname(__DIR__, 2) . '/backend/config/session.php';
@@ -56,6 +58,11 @@ if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
     if (!is_string($expectedToken) || $expectedToken === '' || !is_string($submittedToken) || !hash_equals($expectedToken, $submittedToken)) {
         apiError(403, 'CSRF_INVALID', 'The request token is missing or invalid.');
     }
+}
+
+if ($isAccountRoute) {
+    require_once dirname(__DIR__, 2) . '/backend/api/v1/account.php';
+    handleAccountRoute($route, $method);
 }
 
 if ($isBookingRoute) {

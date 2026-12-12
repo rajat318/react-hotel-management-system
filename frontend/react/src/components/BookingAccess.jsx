@@ -12,7 +12,7 @@ export default function BookingAccess({ children }) {
     return <section className="section booking-state"><p role="alert">Your session could not be checked.</p><Button onClick={refreshSession}>Try again</Button></section>
   }
   if (!session.authenticated || session.role !== 'user') {
-    return <section className="section booking-state"><h1>Sign in to continue</h1><p>A customer account is required for bookings and invoices.</p><Button to="/login" state={{ from: location.pathname + location.search }}>Sign in</Button></section>
+    return <section className="section booking-state"><h1>Sign in to continue</h1><p>Sign in with your customer account to continue.</p><Button to="/login" state={{ from: location.pathname + location.search }}>Sign in</Button></section>
   }
   return children(session.user)
 }

@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import PublicSiteLayout from '../components/PublicSiteLayout.jsx'
-import CustomerPagePlaceholder from '../pages/CustomerPagePlaceholder.jsx'
+import MyAccountPage from '../pages/MyAccountPage.jsx'
 import AboutPage from '../pages/AboutPage.jsx'
 import FacilitiesPage from '../pages/FacilitiesPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
@@ -15,9 +15,6 @@ import LogoutPage from '../pages/LogoutPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import { AdminComponentPreviewPage, CustomerComponentPreviewPage } from '../pages/ComponentPreviewPage.jsx'
 
-function Placeholder({ title }) {
-  return <CustomerPagePlaceholder title={title} />
-}
 
 export default function AppRoutes() {
   return (
@@ -32,7 +29,7 @@ export default function AppRoutes() {
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="logout" element={<LogoutPage />} />
-          <Route path="account" element={<Placeholder title="My Account" />} />
+          <Route path="account" element={<MyAccountPage />} />
           <Route path="checkout" element={<CheckoutPage />} />
           <Route path="invoice/:bookingId" element={<InvoicePage />} />
         </Route>

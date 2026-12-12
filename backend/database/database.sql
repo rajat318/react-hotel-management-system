@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     comment TEXT,
     status ENUM('pending','approved','rejected') DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY reviews_one_per_booking (booking_id),
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (room_id) REFERENCES rooms(id),
     FOREIGN KEY (booking_id) REFERENCES bookings(id)

@@ -19,10 +19,19 @@ For an existing isolated database created before Phase 4, run backend/database/m
 - GET /api/v1/bookings/{id} and GET /api/v1/bookings/{id}/invoice return confirmation and invoice data only for the booking owner. New bookings preserve guest, room, rate, and hotel details as of confirmation. The recorded total is preserved on older bookings, where missing invoice details come from current records.
 - The checkout collects no online payment. Brevo confirmation is attempted after the database commit. An unavailable email service leaves the booking confirmed. Keep both Brevo settings blank for local verification.
 
+## Customer account
+
+For an existing isolated database created before Phase 5, apply backend/database/migrations/002_unique_booking_reviews.sql once as the database administrator after Phase 4. If it reports duplicate reviews for a booking, review and resolve those records before retrying. Fresh installs get the constraint from database.sql.
+
+- GET /api/v1/account returns the signed-in customer's profile and booking history. The dashboard offers both stay-group and booking-status filters.
+- PATCH /api/v1/account/profile accepts name, phone, and address. Authentication determines which profile to update.
+- POST /api/v1/bookings/{id}/cancel cancels an owned, confirmed booking before the check-in date. Cancellation leaves its recorded payment status intact.
+- POST /api/v1/bookings/{id}/reviews accepts one rating and comment for an owned stay after checkout. New reviews remain pending until approved through the existing PHP admin workflow.
+- All account writes use the existing PHP session and CSRF token. Check-in and checkout eligibility use the hotel's Asia/Kolkata date.
+
 ## Transitional PHP UI
 
-- frontend/user/pages/account.php retains profile, booking history, cancellation, and review submission. It requires frontend/user/includes and the customer stylesheet. React Account still has a placeholder. The legacy account can be opened directly at /react-hotel-management-system/frontend/user/pages/account.php after React sign-in.
-- frontend/user/pages/checkout.php and invoice.php are redirects for old links. Booking writes go through the React checkout and PHP JSON API.
+- The old frontend/user/pages/account.php, checkout.php, and invoice.php URLs redirect to React. Customer profile, cancellation, review, and booking writes go through the PHP JSON API.
 - frontend/admin retains PHP login, logout, shared layout, dashboard, rooms, bookings, staff, users, reviews, settings, and reports. It requires the admin stylesheet and shared upload directory. The JSX admin layout is a preview. The existing PHP status action uses the same room lock as checkout so restoring a cancelled booking cannot create an overlap.
 
 

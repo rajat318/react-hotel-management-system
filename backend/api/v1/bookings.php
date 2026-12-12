@@ -63,7 +63,7 @@ function bookingText(array $body, string $field, int $limit, bool $required = fa
 
 function bookingQuote(mysqli $db, int $roomId, array $stay): array
 {
-    if ($stay['check_in'] < (new DateTimeImmutable('today', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d')) {
+    if ($stay['check_in'] < bookingToday()) {
         throw new BookingFailure(422, 'INVALID_DATES', 'Check-in cannot be in the past.');
     }
     $room = bookingQuery($db, 'SELECT r.id, r.room_number, r.price_per_night, r.capacity, r.status, t.name AS type_name
@@ -227,6 +227,11 @@ function bookingInvoice(mysqli $db, int $userId, int $bookingId): array
     ];
 }
 
+function bookingSessionCustomerId(): int
+{
+    return isset($_SESSION['admin_id']) ? 0 : (int) ($_SESSION['user_id'] ?? 0);
+}
+
 function handleBookingRoute(string $route, string $method): void
 {
     $availability = preg_match('#^/rooms/([0-9]+)/availability$#D', $route, $roomMatch);
@@ -235,7 +240,7 @@ function handleBookingRoute(string $route, string $method): void
     if ($method !== $allowed) {
         apiError(405, 'METHOD_NOT_ALLOWED', "This endpoint only accepts $allowed requests.", ['Allow' => $allowed]);
     }
-    $userId = isset($_SESSION['admin_id']) ? 0 : (int) ($_SESSION['user_id'] ?? 0);
+    $userId = bookingSessionCustomerId();
     session_write_close();
     if (!$userId) apiError(401, 'AUTH_REQUIRED', 'Sign in with a customer account to continue.');
 
