@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bookings.php';
 require_once __DIR__ . '/admin_rooms.php';
+require_once __DIR__ . '/admin_operations.php';
 
 function adminJson(): array
 {
@@ -59,6 +60,17 @@ function adminPage(mysqli $db, string $columns, string $from, array $where, arra
     return ['items' => $rows, 'page' => $page, 'pages' => $pages, 'total' => $total];
 }
 
+function adminRecordedPaymentSql(): string
+{
+    return "b.payment_status='paid' AND COALESCE(b.payment_method,'') IN ('cash','pay_at_hotel')";
+}
+
+function adminPaymentStateSql(): string
+{
+    $recorded = adminRecordedPaymentSql();
+    return "CASE WHEN b.payment_status='paid' AND NOT ($recorded) THEN 'unverified' ELSE b.payment_status END";
+}
+
 function adminBookings(mysqli $db): array
 {
     $where = [];
@@ -79,11 +91,11 @@ function adminBookings(mysqli $db): array
         $params[] = $customer;
     }
 
+    $payment = adminPaymentStateSql();
     return adminPage($db, "b.id, $guestName AS guest_name,
         COALESCE(JSON_UNQUOTE(JSON_EXTRACT(b.invoice_snapshot,'$.room.number')), r.room_number) AS room_number,
         b.check_in, b.check_out, b.total_price, b.booking_status,
-        CASE WHEN b.payment_status='paid' AND COALESCE(b.payment_method,'') NOT IN ('cash','pay_at_hotel')
-             THEN 'unverified' ELSE b.payment_status END AS payment_status",
+        $payment AS payment_status",
         'bookings b JOIN rooms r ON r.id=b.room_id JOIN users u ON u.id=b.user_id',
         $where, $params, 'b.created_at DESC, b.id DESC');
 }
@@ -156,7 +168,7 @@ function adminManagementMethods(string $route): ?string
         (bool) preg_match('#^/admin/room-types/[0-9]+$#D', $route) => 'PATCH',
         (bool) preg_match('#^/admin/bookings/[0-9]+/invoice$#D', $route) => 'GET',
         (bool) preg_match('#^/admin/(?:bookings|customers)/[0-9]+$#D', $route) => 'GET, PATCH',
-        default => null,
+        default => adminOperationsMethods($route),
     };
 }
 
@@ -167,6 +179,12 @@ function handleAdminManagement(mysqli $db, string $route, string $method): void
     $id = bookingPositiveInt($segments[2] ?? null);
     $action = $segments[3] ?? '';
     $status = 200;
+    if (isset($segments[2]) && $segments[2] !== 'csv' && !$id) {
+        throw new BookingFailure(404, 'NOT_FOUND', 'This record could not be found.');
+    }
+    if (in_array($resource, ['staff', 'reviews', 'reports', 'settings'], true)) {
+        handleAdminOperations($db, $resource, $id, $resource === 'reports' ? ($segments[2] ?? '') : $action, $method);
+    }
 
     if ($resource === 'rooms') {
         if (!isset($segments[2])) {

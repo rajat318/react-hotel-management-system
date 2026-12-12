@@ -122,3 +122,24 @@
   .admin-shell:has(.booking-invoice) .main-content { margin: 0; }
   .admin-shell:has(.booking-invoice) .content-area { padding: 0; }
 }
+
+.admin-review-comment { min-width: 15rem; max-width: 27rem; white-space: pre-wrap; }
+
+.management-page .admin-settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.management-page .admin-settings-toggle input { width: auto; }
+
+@media print {
+  .admin-shell:has(.admin-report-page) .sidebar,
+  .admin-shell:has(.admin-report-page) .topbar,
+  .admin-report-page .management-filters,
+  .admin-report-page .report-actions,
+  .admin-report-page .management-pagination { display: none !important; }
+  .admin-shell:has(.admin-report-page) .main-content { margin: 0; }
+  .admin-shell:has(.admin-report-page) .content-area { padding: 0; }
+  .admin-report-page .admin-table-scroll { overflow: visible; }
+  .admin-report-page table { min-width: 0; }
+}

@@ -20,6 +20,10 @@ import AdminDashboardPage from '../admin/AdminDashboardPage.jsx'
 import AdminRoomsPage from '../admin/AdminRoomsPage.jsx'
 import AdminBookingsPage, { AdminBookingDetailPage, AdminInvoicePage } from '../admin/AdminBookingsPage.jsx'
 import AdminCustomersPage, { AdminCustomerDetailPage } from '../admin/AdminCustomersPage.jsx'
+import AdminStaffPage, { AdminStaffDetailPage } from '../admin/AdminStaffPage.jsx'
+import AdminReviewsPage from '../admin/AdminReviewsPage.jsx'
+import AdminReportsPage from '../admin/AdminReportsPage.jsx'
+import AdminSettingsPage from '../admin/AdminSettingsPage.jsx'
 import { AdminLoginPage, AdminSessionRoutes, ProtectedAdminRoutes } from '../admin/AdminRoutes.jsx'
 
 
@@ -56,6 +60,11 @@ export default function AppRoutes() {
             <Route path="bookings/:id/invoice" element={<AdminInvoicePage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="customers/:id" element={<AdminCustomerDetailPage />} />
+            <Route path="staff" element={<AdminStaffPage />} />
+            <Route path="staff/:id" element={<AdminStaffDetailPage />} />
+            <Route path="reviews" element={<AdminReviewsPage />} />
+            <Route path="reports" element={<AdminReportsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Route>

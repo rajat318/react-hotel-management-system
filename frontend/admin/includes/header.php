@@ -1,5 +1,11 @@
 <?php
 // admin/includes/header.php
+// Retain the legacy files as entry points while routing management through the React APIs.
+$legacyModule = strtolower(pathinfo($_SERVER['SCRIPT_FILENAME'] ?? '', PATHINFO_FILENAME));
+if (in_array($legacyModule, ['staff', 'reviews', 'reports', 'settings'], true)) {
+    header('Location: /react-hotel-management-system/frontend/react/dist/admin/' . $legacyModule, true, 303);
+    exit();
+}
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: no-store, private');
 require_once __DIR__ . '/../../../backend/config/session.php';
@@ -53,20 +59,20 @@ $page_title = $page_title ?? 'Dashboard';
         <a href="/react-hotel-management-system/frontend/react/dist/admin/bookings" class="<?= basename($_SERVER['PHP_SELF'])=='bookings.php'?'active':'' ?>">
             <span class="icon">BK</span> Bookings
         </a>
-        <a href="/react-hotel-management-system/frontend/admin/pages/staff.php" class="<?= basename($_SERVER['PHP_SELF'])=='staff.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/staff" class="<?= basename($_SERVER['PHP_SELF'])=='staff.php'?'active':'' ?>">
             <span class="icon">ST</span> Staff
         </a>
         <a href="/react-hotel-management-system/frontend/react/dist/admin/customers" class="<?= basename($_SERVER['PHP_SELF'])=='users.php'?'active':'' ?>">
             <span class="icon">US</span> Customers
         </a>
-        <a href="/react-hotel-management-system/frontend/admin/pages/reviews.php" class="<?= basename($_SERVER['PHP_SELF'])=='reviews.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/reviews" class="<?= basename($_SERVER['PHP_SELF'])=='reviews.php'?'active':'' ?>">
             <span class="icon">RV</span> Reviews
         </a>
         <div class="nav-group-label">System</div>
-        <a href="/react-hotel-management-system/frontend/admin/pages/settings.php" class="<?= basename($_SERVER['PHP_SELF'])=='settings.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/settings" class="<?= basename($_SERVER['PHP_SELF'])=='settings.php'?'active':'' ?>">
             <span class="icon">SE</span> Settings
         </a>
-        <a href="/react-hotel-management-system/frontend/admin/pages/reports.php" class="<?= basename($_SERVER['PHP_SELF'])=='reports.php'?'active':'' ?>">
+        <a href="/react-hotel-management-system/frontend/react/dist/admin/reports" class="<?= basename($_SERVER['PHP_SELF'])=='reports.php'?'active':'' ?>">
             <span class="icon">RP</span> Reports
         </a>
         <a href="/react-hotel-management-system/frontend/react/dist/" target="_blank">

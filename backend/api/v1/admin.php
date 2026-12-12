@@ -61,18 +61,19 @@ function adminLogin(mysqli $db): void
 
 function adminDashboard(mysqli $db): array
 {
+    $recorded = adminRecordedPaymentSql();
+    $payment = adminPaymentStateSql();
     $summary = bookingQuery($db, "SELECT
         (SELECT COUNT(*) FROM rooms) AS total_rooms,
         (SELECT COUNT(*) FROM users WHERE role='user' AND status='active') AS active_customers,
         COUNT(*) AS total_bookings,
         COUNT(CASE WHEN payment_status='pending' AND booking_status IN ('confirmed','completed') THEN 1 END) AS pending_bookings,
-        COALESCE(SUM(CASE WHEN payment_status='paid' AND payment_method IN ('cash','pay_at_hotel') THEN total_price END), 0.00) AS collected,
+        COALESCE(SUM(CASE WHEN $recorded THEN total_price END), 0.00) AS collected,
         COALESCE(SUM(CASE WHEN payment_status='pending' AND booking_status IN ('confirmed','completed') THEN total_price END), 0.00) AS outstanding
-        FROM bookings")->fetch_assoc();
+        FROM bookings b")->fetch_assoc();
 
     $rows = bookingQuery($db, "SELECT b.id, b.check_in, b.check_out, b.total_price, b.booking_status,
-        CASE WHEN b.payment_status='paid' AND COALESCE(b.payment_method,'') NOT IN ('cash','pay_at_hotel')
-            THEN 'unverified' ELSE b.payment_status END AS payment_status,
+        $payment AS payment_status,
         r.room_number, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(b.invoice_snapshot,'$.guest.name')), u.name) AS guest_name
         FROM bookings b JOIN rooms r ON r.id=b.room_id JOIN users u ON u.id=b.user_id
         ORDER BY b.created_at DESC, b.id DESC LIMIT 8")->fetch_all(MYSQLI_ASSOC);

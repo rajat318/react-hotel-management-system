@@ -36,7 +36,7 @@ async function readResponse(response) {
   return payload
 }
 
-async function fetchApi(path, options) {
+async function fetchApi(path, options, read = readResponse) {
   let response
   try {
     response = await fetch(apiUrl(path), {
@@ -49,7 +49,17 @@ async function fetchApi(path, options) {
       details: error,
     })
   }
-  return readResponse(response)
+  return read(response)
+}
+
+export function apiDownload(path) {
+  return fetchApi(path, { headers: { Accept: 'text/csv' } }, async (response) => {
+    if (!response.ok) return readResponse(response)
+    if (!response.headers.get('Content-Type')?.startsWith('text/csv')) {
+      throw new ApiError('The report did not return a CSV file.')
+    }
+    return response.blob()
+  })
 }
 
 export async function getCsrfToken({ refresh = false, admin = false } = {}) {

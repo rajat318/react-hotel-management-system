@@ -80,7 +80,10 @@ export function AdminLoginPage() {
   )
 }
 
-const adminTitles = { rooms: 'Rooms', bookings: 'Bookings', customers: 'Customers' }
+const adminTitles = {
+  rooms: 'Rooms', bookings: 'Bookings', customers: 'Customers', staff: 'Staff',
+  reviews: 'Reviews', reports: 'Reports', settings: 'Settings',
+}
 
 export function ProtectedAdminRoutes() {
   const resource = useOutletContext()

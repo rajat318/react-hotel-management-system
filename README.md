@@ -50,10 +50,18 @@ Rooms, Bookings, and Customers are available from the React admin sidebar. The w
 
 Upcoming or in-progress stays prevent incompatible room changes. Rooms with booking or review history cannot be deleted. Admins can cancel confirmed bookings before check-in, complete eligible stays after checkout, and restore cancelled reservations only when the room is available, has sufficient capacity, and has no overlap. Booking and payment history is preserved. Customers can be disabled and re-enabled without deleting their records.
 
+## Admin operations
+
+The React admin also manages staff and salary history, review approval and rejection, date-filtered reports and CSV exports, and hotel contact and maintenance settings. Deactivating staff preserves salary history. Pending salary records can be corrected or recorded as paid. Recorded payments are immutable, and the app does not transfer payroll funds. Review moderation preserves records and only approved reviews appear publicly.
+
+Booking and revenue filters use booking creation dates because booking payments have no separate transaction timestamps. Reports use the same recorded cash and pay-at-hotel rules as the dashboard and exclude unverified online payments. Occupancy measures reserved nights for confirmed and completed stays against current room inventory. It counts overlapping legacy records once per room per night and does not estimate historical maintenance closures. With no dates selected, occupancy uses the last 30 days.
+
+Maintenance mode hides the React customer site while admin sign-in and admin APIs remain available. Settings expose only the supported public hotel fields and maintenance flag. The legacy admin had no facilities editor, and facilities remain read-only in this phase.
+
 ## Transitional PHP UI
 
 - The old frontend/user/pages/account.php, checkout.php, and invoice.php URLs redirect to React. Customer profile, cancellation, review, and booking writes go through the PHP JSON API.
-- Staff, reviews, settings, and reports remain in PHP and require the same active admin session. Their direct PHP URLs remain available to authorized administrators. Old PHP login, dashboard, rooms, bookings, and users URLs redirect to React.
+- Legacy PHP frontend files remain in the project. Admin login, dashboard, and management entry URLs redirect to their React counterparts, and React uses the protected JSON APIs for writes.
 
 
 The original Dockerfile targets a different document root and is omitted. XAMPP is the configured environment for this separation.
