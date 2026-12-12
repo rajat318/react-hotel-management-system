@@ -2,7 +2,7 @@ services:
   - type: web
     name: grand-azure-hotel
     runtime: node
-    branch: node-mysql-migration
+    branch: main
     plan: free
     autoDeploy: false
     buildCommand: npm ci --omit=dev && npm --prefix frontend/react ci --include=dev && npm run build
@@ -35,4 +35,3 @@ services:
         value: "false"
       - key: ONLINE_PAYMENT_ENABLED
         value: "false"
-
