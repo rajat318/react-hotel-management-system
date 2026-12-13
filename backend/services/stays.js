@@ -1,15 +1,12 @@
+import {
+  bookingConflict,
+  occupied,
+  stayDates,
+  requireCurrentStay,
+} from './availability.js'
 import { createHash } from 'node:crypto'
 import { query, transaction } from '../database/db.js'
-import {
-  id,
-  ensure,
-  found,
-  date,
-  days,
-  text,
-  today,
-  email,
-} from '../validation.js'
+import { id, ensure, found, days, text, today, email } from '../validation.js'
 import { settings, hotel } from '../routes/catalog.js'
 export function key(v) {
   ensure(
@@ -21,14 +18,7 @@ export function key(v) {
   return v
 }
 export function stay(b) {
-  const check_in = date(b.check_in),
-    check_out = date(b.check_out)
-  ensure(
-    check_in < check_out,
-    422,
-    'INVALID_DATES',
-    'Check-out must be after check-in.',
-  )
+  const { check_in, check_out } = stayDates(b)
   return {
     check_in,
     check_out,
@@ -51,19 +41,14 @@ async function overlaps(q, n, s) {
   return (
     (
       await q(
-        "SELECT id FROM bookings WHERE room_id=? AND booking_status IN ('confirmed','completed') AND check_in<? AND check_out>? LIMIT 1",
+        'SELECT id FROM bookings WHERE room_id=? AND ' + occupied + ' LIMIT 1',
         [n, s.check_out, s.check_in],
       )
     ).length > 0
   )
 }
 export async function quote(q, n, s) {
-  ensure(
-    s.check_in >= today(),
-    422,
-    'INVALID_DATES',
-    'Check-in cannot be in the past.',
-  )
+  requireCurrentStay(s)
   const r = found(
     (
       await q(
@@ -85,12 +70,19 @@ export async function quote(q, n, s) {
     'INVALID_PRICE',
     'Invalid booking total.',
   )
+  const unavailable =
+    r.status !== 'available'
+      ? 'This room is currently unavailable.'
+      : (await overlaps(q, n, s))
+        ? bookingConflict
+        : null
   return {
     room: { id: n, number: r.room_number, type: r.name, capacity: r.capacity },
     stay: s,
     nightly_rate: r.price_per_night,
     total: (cents / 100).toFixed(2),
-    available: r.status === 'available' && !(await overlaps(q, n, s)),
+    available: !unavailable,
+    unavailable_message: unavailable,
   }
 }
 export function create(user, b) {
@@ -135,12 +127,7 @@ export function create(user, b) {
     }
     await lockRoom(q, n)
     const offer = await quote(q, n, s)
-    ensure(
-      offer.available,
-      409,
-      'ROOM_UNAVAILABLE',
-      'This room is no longer available.',
-    )
+    ensure(offer.available, 409, 'ROOM_UNAVAILABLE', offer.unavailable_message)
     ensure(
       offer.nightly_rate === b.nightly_rate,
       409,
@@ -205,15 +192,20 @@ export function change(n, status, user) {
       'INVALID_TRANSITION',
       'This stay cannot be changed to that status.',
     )
-    if (status === 'confirmed')
+    if (status === 'confirmed') {
       ensure(
-        r.status === 'available' &&
-          b.guests <= r.capacity &&
-          !(await overlaps(q, r.id, b)),
+        r.status === 'available' && b.guests <= r.capacity,
         409,
         'ROOM_UNAVAILABLE',
         'Room unavailable.',
       )
+      ensure(
+        !(await overlaps(q, r.id, b)),
+        409,
+        'ROOM_UNAVAILABLE',
+        bookingConflict,
+      )
+    }
     await q('UPDATE bookings SET booking_status=? WHERE id=?', [status, n])
   })
 }

@@ -25,6 +25,13 @@ export default function HomePage() {
   function handleSearch(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    if (formData.get('check_out') <= formData.get('check_in')) {
+      const end = event.currentTarget.elements.check_out
+      end.setCustomValidity('Check-out must be after check-in.')
+      end.reportValidity()
+      end.setCustomValidity('')
+      return
+    }
     const params = new URLSearchParams()
     for (const [key, value] of formData.entries()) {
       if (String(value).trim() !== '') params.set(key, String(value))

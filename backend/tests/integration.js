@@ -40,9 +40,10 @@ async function client(admin = false, server = app) {
     if (Buffer.isBuffer(body)) r.attach('image', body, 'room.png')
     else if (body) r.send(body)
     const result = await r
-    assert.equal(
-      result.status,
-      status,
+    assert.ok(
+      Array.isArray(status)
+        ? status.includes(result.status)
+        : result.status === status,
       method +
         ' ' +
         path +
@@ -201,7 +202,9 @@ test('isolated hotel migration', async (t) => {
   if (e.BROWSER_TEST === 'true' || process.argv.includes('--browser'))
     await t.test('Chrome at mobile and desktop widths', async () => {
       const { browserCheck } = await import('./browser.js')
-      await browserCheck(app, email, password)
+      // Browser navigation and API tests should not consume each other's IP quota.
+      const isolated = await import('../app.js?browser')
+      await browserCheck(isolated.app, email, password)
     })
   const future = (n) =>
     new Date(Date.parse(today()) + 86400000 * n).toISOString().slice(0, 10)
@@ -285,6 +288,128 @@ test('isolated hotel migration', async (t) => {
     )
     assert.match((await admin('/admin/reports/csv')).text, /'=Guest/)
   })
+  const conflict =
+    'This room is already booked for your selected dates. Please choose another room or different dates.'
+  const reserve = (customer, start, end, status = 201) =>
+    customer(
+      '/bookings',
+      'post',
+      {
+        ...body,
+        check_in: future(start),
+        check_out: future(end),
+        request_key: randomUUID(),
+      },
+      status,
+    )
+  await t.test(
+    'same and different guests, boundaries, search, cancellation and reactivation',
+    async () => {
+      const original = await reserve(a, 10, 15)
+      for (const [start, end] of [
+        [10, 15],
+        [8, 12],
+        [12, 17],
+        [11, 13],
+        [9, 16],
+      ]) {
+        for (const customer of users) {
+          const response = await reserve(customer, start, end, 409)
+          assert.equal(response.body.error.code, 'ROOM_UNAVAILABLE')
+          assert.equal(response.body.error.message, conflict)
+        }
+      }
+      const dates = new URLSearchParams({
+        check_in: future(10),
+        check_out: future(15),
+        guests: 2,
+      })
+      const search = async () =>
+        (await a('/rooms?type=1&max_price=2500&' + dates)).rooms.map(
+          (r) => r.id,
+        )
+      assert.deepEqual(await search(), [2])
+      assert.ok(
+        !(await b('/rooms?featured=1&' + dates)).rooms.some((r) => r.id === 1),
+      )
+      assert.equal(
+        (await a('/rooms/1/availability?' + dates)).unavailable_message,
+        conflict,
+      )
+      await reserve(a, 7, 10)
+      await reserve(b, 15, 18)
+      await reserve(a, 20, 21)
+      await a('/bookings/' + original.id + '/cancel', 'post', {})
+      assert.deepEqual(await search(), [1, 2])
+      await reserve(b, 10, 15)
+      const result = await admin(
+        '/admin/bookings/' + original.id,
+        'patch',
+        { status: 'confirmed' },
+        409,
+      )
+      assert.equal(result.body.error.message, conflict)
+      assert.deepEqual(await search(), [2])
+    },
+  )
+  await t.test(
+    'racing independent requests from one customer cannot overlap',
+    async () => {
+      const results = await Promise.allSettled([
+        reserve(a, 22, 25),
+        reserve(a, 23, 26),
+      ])
+      assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+      assert.match(
+        results.find((r) => r.status === 'rejected').reason.message,
+        /409 ROOM_UNAVAILABLE/,
+      )
+    },
+  )
+  await t.test(
+    'simultaneous identical submissions return one pay-at-hotel booking',
+    async () => {
+      const payload = {
+        ...body,
+        check_in: future(30),
+        check_out: future(32),
+        request_key: randomUUID(),
+      }
+      const results = await Promise.all([
+        a('/bookings', 'post', payload, [200, 201]),
+        a('/bookings', 'post', payload, [200, 201]),
+      ])
+      assert.equal(results[0].id, results[1].id)
+      assert.equal(results.filter((r) => r.created).length, 1)
+      const rows = await query(
+        'SELECT payment_method,payment_status FROM bookings WHERE room_id=1 AND check_in=?',
+        [payload.check_in],
+      )
+      assert.deepEqual(rows, [
+        { payment_method: 'pay_at_hotel', payment_status: 'pending' },
+      ])
+    },
+  )
+  if (e.BROWSER_TEST === 'true' || process.argv.includes('--browser')) {
+    await t.test(
+      'checkout conflict, recheck, repeated clicks and room search',
+      async () => {
+        const { bookingBrowserCheck } = await import('./browser.js')
+        const isolated = await import('../app.js?checkout')
+        await bookingBrowserCheck(
+          isolated.app,
+          email(0),
+          password,
+          stay,
+          conflict,
+          async () => {
+            const booking = await reserve(b, 2, 5)
+            return () => b('/bookings/' + booking.id + '/cancel', 'post', {})
+          },
+        )
+      },
+    )
+  }
   await t.test(
     'room inventory, uploads, staff, payroll and settings',
     async () => {

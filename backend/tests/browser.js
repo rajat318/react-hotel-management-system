@@ -77,3 +77,71 @@ export async function browserCheck(app, email, password) {
     server.close()
   }
 }
+
+export async function bookingBrowserCheck(
+  app,
+  email,
+  password,
+  stay,
+  conflict,
+  reserve,
+) {
+  const server = app.listen(0, '127.0.0.1')
+  let browser
+  try {
+    browser = await chromium.launch({ channel: 'chrome', headless: true })
+    const origin = 'http://127.0.0.1:' + server.address().port
+    const page = await browser.newPage()
+    page.setDefaultTimeout(10000)
+    await page.route('https://**/*', (route) => route.abort())
+    await page.goto(origin + '/login')
+    await page.fill('#login-email', email)
+    await page.fill('#login-password', password)
+    await page.click('form button[type=submit]')
+    await page.waitForURL(origin + '/')
+    const params = new URLSearchParams(stay)
+    const detail = origin + '/rooms/1?' + params
+    await page.goto(detail)
+    await page.click('.room-booking-submit')
+    const submit = page.locator('.booking-form button[type=submit]')
+    await submit.waitFor()
+    const release = await reserve()
+    let posts = 0
+    page.on('request', (r) => {
+      if (r.url() === origin + '/api/v1/bookings' && r.method() === 'POST')
+        posts++
+    })
+    const doubleSubmit = () =>
+      submit.evaluate((button) => {
+        button.click()
+        button.form.requestSubmit()
+      })
+    await doubleSubmit()
+    await page.getByText(conflict, { exact: true }).waitFor()
+    assert.ok(await submit.isDisabled())
+    assert.equal(posts, 1)
+    await page.getByRole('button', { name: 'Recheck availability' }).click()
+    await page
+      .locator('.booking-form .alert-warning')
+      .filter({ hasText: conflict })
+      .waitFor()
+    assert.ok(await submit.isDisabled())
+    await page.goto(detail)
+    await page.getByText(conflict, { exact: true }).waitFor()
+    assert.ok(await page.locator('.room-booking-submit').isDisabled())
+    await page.goto(origin + '/rooms?' + params)
+    await page.locator('.room-result-count').waitFor()
+    const room = page.locator('a[href^="/rooms/1?"]')
+    assert.equal(await room.count(), 0)
+    await release()
+    await page.click('.room-filter-form button[type=submit]')
+    await room.first().click()
+    await page.click('.room-booking-submit')
+    await doubleSubmit()
+    await page.waitForURL(/\/invoice\/\d+$/)
+    assert.equal(posts, 2)
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+}

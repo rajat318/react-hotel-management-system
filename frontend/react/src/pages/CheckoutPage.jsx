@@ -15,6 +15,7 @@ function Checkout({ selection, customerId }) {
   const submitting = useRef(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState(null)
+  const needsRefresh = ['PRICE_CHANGED', 'ROOM_UNAVAILABLE', 'REQUEST_KEY_REUSED'].includes(failure?.code)
   const query = new URLSearchParams(selection)
   if (savedKey) query.set('request_key', savedKey)
   const roomId = selection.get('room_id')
@@ -29,7 +30,7 @@ function Checkout({ selection, customerId }) {
 
   async function confirm(event) {
     event.preventDefault()
-    if (submitting.current || !quote.available || failure?.code === 'PRICE_CHANGED') return
+    if (submitting.current || !quote.available || needsRefresh) return
     submitting.current = true
     setBusy(true)
     setFailure(null)
@@ -64,7 +65,6 @@ function Checkout({ selection, customerId }) {
       } else {
         setFailure(error)
       }
-    } finally {
       submitting.current = false
       setBusy(false)
     }
@@ -85,7 +85,6 @@ function Checkout({ selection, customerId }) {
   if (recoveredBookingId) return <Navigate to={'/invoice/' + recoveredBookingId} replace />
 
   const { guest, room, stay } = quote
-  const needsRefresh = ['PRICE_CHANGED', 'ROOM_UNAVAILABLE', 'REQUEST_KEY_REUSED'].includes(failure?.code)
   return (
     <>
       <header className="page-header">
@@ -109,7 +108,7 @@ function Checkout({ selection, customerId }) {
         </aside>
         <form className="card booking-panel booking-form" onSubmit={confirm}>
           <h2>Guest details</h2>
-          {!quote.available && <p className="alert alert-warning" role="alert">This room is unavailable on the selected dates. Edit your stay or choose another room.</p>}
+          {!quote.available && <p className="alert alert-warning" role="alert">{quote.unavailable_message || 'This room is currently unavailable.'}</p>}
           {failure && <p className="alert alert-danger" role="alert">{failure.message}</p>}
           <fieldset disabled={busy || !quote.available}>
             <div className="booking-fields">

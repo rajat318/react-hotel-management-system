@@ -7,6 +7,7 @@ export default function useApiResource(path) {
   const requestKey = `${path}:${requestId}`
 
   useEffect(() => {
+    if (!path) return
     let active = true
 
     apiRequest(path)
@@ -28,7 +29,7 @@ export default function useApiResource(path) {
   return {
     data: currentResult ? result.data : null,
     error: currentResult ? result.error : null,
-    loading: !currentResult,
+    loading: Boolean(path) && !currentResult,
     reload,
   }
 }

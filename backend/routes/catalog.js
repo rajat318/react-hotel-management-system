@@ -1,5 +1,10 @@
+import {
+  occupied,
+  stayDates,
+  requireCurrentStay,
+} from '../services/availability.js'
 import { query } from '../database/db.js'
-import { id, date, money, send, found, ensure } from '../validation.js'
+import { id, money, send, found, ensure } from '../validation.js'
 export async function settings(q = query) {
   const rows = await q(
     "SELECT setting_key,setting_value FROM settings WHERE setting_key IN ('hotel_name','hotel_phone','hotel_address','hotel_email','maintenance_mode')",
@@ -37,25 +42,27 @@ export function catalog(api) {
     const featured = ['true', '1'].includes(b.featured)
     let sql = rooms + " WHERE r.status='available'"
     const args = []
-    if (!featured) {
-      if (b.type) {
-        sql += ' AND r.type_id=?'
-        args.push(id(b.type))
-      }
-      if (b.guests) {
-        sql += ' AND r.capacity>=?'
-        args.push(id(b.guests, 100))
-      }
-      if (b.max_price) {
-        sql += ' AND r.price_per_night<=?'
-        args.push(money(b.max_price))
-      }
-      if (b.check_in || b.check_out) {
-        ensure(date(b.check_in) < date(b.check_out))
-        sql +=
-          " AND NOT EXISTS (SELECT 1 FROM bookings WHERE room_id=r.id AND booking_status IN ('confirmed','completed') AND check_in<? AND check_out>?)"
-        args.push(b.check_out, b.check_in)
-      }
+
+    if (b.type) {
+      sql += ' AND r.type_id=?'
+      args.push(id(b.type))
+    }
+    if (b.guests) {
+      sql += ' AND r.capacity>=?'
+      args.push(id(b.guests, 100))
+    }
+    if (b.max_price) {
+      sql += ' AND r.price_per_night<=?'
+      args.push(money(b.max_price))
+    }
+    if (b.check_in || b.check_out) {
+      const dates = stayDates(b)
+      requireCurrentStay(dates)
+      sql +=
+        ' AND NOT EXISTS (SELECT 1 FROM bookings WHERE room_id=r.id AND ' +
+        occupied +
+        ')'
+      args.push(dates.check_out, dates.check_in)
     }
     const list = await query(
       sql + ' ORDER BY r.id' + (featured ? ' LIMIT 3' : ''),

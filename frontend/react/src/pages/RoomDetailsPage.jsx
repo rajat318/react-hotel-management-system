@@ -41,6 +41,11 @@ export default function RoomDetailsPage() {
     ? requestedGuests
     : 1
   const nights = nightsBetween(checkIn, checkOut)
+  const authenticated = session.authenticated && session.role === 'user'
+  const canCheck = authenticated && room?.status === 'available' && nights > 0
+  const dates = new URLSearchParams({ check_in: checkIn, check_out: checkOut, guests: selectedGuests })
+  const availability = useApiResource(canCheck ? '/rooms/' + room.id + '/availability?' + dates : null)
+  const blocked = canCheck && !availability.data?.available
   const nightlyPrice = Number(room?.price_per_night || 0)
   const average = resource.data?.averageRating
   const reviews = resource.data?.reviews ?? []
@@ -53,7 +58,6 @@ export default function RoomDetailsPage() {
 
   const amenities = typeof room.amenities === 'string' ? room.amenities.split(',').map((item) => item.trim()).filter(Boolean) : []
   const roomName = `Room ${room.room_number} - ${room.type_name}`
-  const authenticated = session.authenticated && session.role === 'user'
 
   return (
     <>
@@ -94,6 +98,7 @@ export default function RoomDetailsPage() {
             ) : authenticated ? (
               <form onSubmit={(event) => {
                 event.preventDefault()
+                if (blocked) return
                 if (nights <= 0) {
                   event.currentTarget.elements.check_out.setCustomValidity('Check-out must be after check-in.')
                   event.currentTarget.reportValidity()
@@ -108,7 +113,13 @@ export default function RoomDetailsPage() {
                 <div className="form-group"><label htmlFor="detail-check-out">Check-out Date</label><input id="detail-check-out" type="date" name="check_out" min={checkIn || dateToday()} value={checkOut} onChange={(event) => setCheckOut(event.target.value)} required /></div>
                 <div className="form-group"><label htmlFor="detail-guests">Guests</label><select id="detail-guests" name="guests" value={selectedGuests} onChange={(event) => setGuests(event.target.value)}>{Array.from({ length: Number(room.capacity) }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number} Guest{number > 1 ? 's' : ''}</option>)}</select></div>
                 <div className="room-price-preview" aria-live="polite"><div><span>Price/night</span><span>₹{nightlyPrice.toLocaleString('en-IN')}</span></div>{nights > 0 ? <><div className="room-price-line"><span>₹{nightlyPrice.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}</span><span>₹{(nightlyPrice * nights).toLocaleString('en-IN')}</span></div><div className="room-total-line"><strong>Total</strong><strong>₹{(nightlyPrice * nights).toLocaleString('en-IN')}</strong></div></> : <div className="room-price-line"><strong>Select valid dates to see total</strong></div>}</div>
-                <Button type="submit" className="room-booking-submit">Proceed to Checkout</Button>
+                {blocked && !availability.loading && (
+                  <div className="alert alert-warning" role="alert">
+                    <p>{availability.error?.message || availability.data?.unavailable_message || 'This room is currently unavailable.'}</p>
+                    <Button variant="outline" onClick={availability.reload}>Recheck availability</Button>
+                  </div>
+                )}
+                <Button type="submit" disabled={blocked} className="room-booking-submit">{availability.loading ? 'Checking availability...' : 'Proceed to Checkout'}</Button>
               </form>
             ) : (
               <div className="room-login-prompt"><p>Please login to book this room</p><Button to="/login" state={{ from: '/rooms/' + room.id + (query.size ? '?' + query.toString() : '') }} className="room-booking-submit">Login to Book</Button><p className="room-register-prompt">Don't have an account? <Link to="/register">Register</Link></p></div>

@@ -37,7 +37,8 @@ export default function RoomsPage() {
     }
     const params = new URLSearchParams()
     for (const [key, value] of formData.entries()) if (String(value)) params.set(key, String(value))
-    setSearchParams(params)
+    if (params.toString() === query) resource.reload()
+    else setSearchParams(params)
   }
 
   function resetFilters() {
@@ -54,7 +55,7 @@ export default function RoomsPage() {
       <section className="section rooms-listing">
         <form className="room-filter-form" key={query} onSubmit={submitFilters}>
           <div className="form-group"><label htmlFor="rooms-check-in">Check-in</label><input id="rooms-check-in" type="date" name="check_in" min={today()} defaultValue={searchParams.get('check_in') || ''} /></div>
-          <div className="form-group"><label htmlFor="rooms-check-out">Check-out</label><input id="rooms-check-out" type="date" name="check_out" min={searchParams.get('check_in') || today()} defaultValue={searchParams.get('check_out') || ''} /></div>
+          <div className="form-group"><label htmlFor="rooms-check-out">Check-out</label><input id="rooms-check-out" type="date" name="check_out" min={today()} defaultValue={searchParams.get('check_out') || ''} /></div>
           <div className="form-group"><label htmlFor="rooms-type">Room Type</label><select id="rooms-type" name="type" defaultValue={searchParams.get('type') || ''}><option value="">All Types</option>{roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></div>
           <div className="form-group"><label htmlFor="rooms-price">Max Price/Night (₹)</label><input id="rooms-price" type="number" name="max_price" min="0" step="1" placeholder="Any price" defaultValue={searchParams.get('max_price') || ''} /></div>
           <div className="form-group"><label htmlFor="rooms-guests">Guests</label><select id="rooms-guests" name="guests" defaultValue={searchParams.get('guests') || ''}><option value="">Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></div>
