@@ -24,7 +24,7 @@ export function compareTables(schema, tables) {
   }
 }
 
-async function inspect() {
+export async function connectAiven() {
   const { DB_HOST: host, DB_USER: user, DB_PORT, DB_SSL_CA } = process.env
   const port = Number(DB_PORT)
   if (
@@ -34,11 +34,9 @@ async function inspect() {
     port < 1 ||
     port > 65535
   )
-    return { error: 'INVALID_AIVEN_SETTINGS' }
-  const schema = readFileSync(
-    new URL('./database/aiven.sql', import.meta.url),
-    'utf8',
-  )
+    throw Object.assign(new Error('Invalid Aiven settings'), {
+      code: 'INVALID_AIVEN_SETTINGS',
+    })
   const secret = await password({
     message: 'Aiven password (hidden)',
     validate: (value) => !!value,
@@ -63,7 +61,7 @@ async function inspect() {
       rl.close()
     }
   }
-  const connection = await mysql.createConnection({
+  return mysql.createConnection({
     host,
     port,
     user,
@@ -77,6 +75,14 @@ async function inspect() {
     },
     connectTimeout: 15000,
   })
+}
+
+async function inspect() {
+  const schema = readFileSync(
+    new URL('./database/aiven.sql', import.meta.url),
+    'utf8',
+  )
+  const connection = await connectAiven()
   try {
     const [rows] = await connection.query('SHOW TABLES')
     const tables = rows.map((row) => Object.values(row)[0])
