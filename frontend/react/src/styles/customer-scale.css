@@ -9,7 +9,6 @@
 }
 
 .customer-layout .navbar {
-  min-height: 88px;
   padding-inline: clamp(1.5rem, 5vw, 5rem);
 }
 
@@ -134,32 +133,13 @@
 .maintenance-contact p { font-size: var(--customer-text-sm); }
 .maintenance-admin-link { font-size: var(--customer-text-xs); }
 
-@media (min-width: 768px) and (max-width: 900px) {
-  .customer-layout .navbar { min-height: 76px; }
+@media (max-width: 900px) {
   .customer-layout .navbar .logo { font-size: 1.65rem; }
-  .customer-layout .navbar-menu-toggle { display: inline-flex; }
-  .customer-layout .nav-links {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: none;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0;
-    padding: 0.5rem 5% 1.25rem;
-    background: var(--dark);
-    box-shadow: 0 12px 20px rgb(0 0 0 / 18%);
-  }
-  .customer-layout .nav-links.is-open { display: flex; }
   .customer-layout .nav-links { gap: 0; }
-  .customer-layout .nav-links > a:not(.btn) { padding: 0.85rem 0.25rem; }
-  .customer-layout .nav-links .btn { align-self: flex-start; margin-top: 0.6rem; }
 }
 
 @media (max-width: 767px) {
   .customer-layout .section { padding: 3.25rem 1.25rem; }
-  .customer-layout .navbar { min-height: 74px; }
   .customer-layout .navbar .logo { font-size: 1.55rem; }
   .customer-layout .hero { min-height: auto; padding: 4rem 1.25rem; }
   .customer-layout .hero h1 { font-size: clamp(2.65rem, 10vw, 3.5rem); }

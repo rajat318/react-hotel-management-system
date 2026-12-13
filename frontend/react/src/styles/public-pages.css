@@ -2,7 +2,10 @@
   display: grid;
   min-height: 100vh;
   place-items: center;
+  background: var(--dark);
 }
+
+.public-loading-shell .loading-state { color: var(--white); }
 
 .hero {
   position: relative;

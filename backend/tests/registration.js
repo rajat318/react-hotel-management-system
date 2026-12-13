@@ -24,9 +24,17 @@ try {
     const card = page.locator('.auth-card-register')
     await card.waitFor()
     const checkLayout = async () => {
-      const nav = await page.locator('.navbar').boundingBox()
-      const box = await card.boundingBox()
-      assert.ok(box.y > nav.y + nav.height, 'Navbar overlaps card at ' + width)
+      // A tall card scrolls behind the sticky bar. Check its document position
+      // and wait for the browser to finish revealing the invalid field.
+      await page.waitForFunction(() => {
+        const nav = document.querySelector('.navbar').getBoundingClientRect()
+        const card = document.querySelector('.auth-card-register').getBoundingClientRect()
+        const field = document.activeElement
+        if (nav.top !== 0 || card.top + scrollY <= nav.bottom) return false
+        if (field === document.body) return true
+        const box = field.getBoundingClientRect()
+        return box.top >= nav.bottom && box.bottom <= innerHeight
+      })
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width)
     }
     await checkLayout()

@@ -7,6 +7,7 @@
     "lint": "npm --prefix frontend/react run lint",
     "admin": "node --env-file-if-exists=.env.node backend/admin.js",
     "test": "node --test backend/tests/integration.js",
+    "test:layout": "node backend/tests/customer-layout.js",
     "test:browser": "node backend/tests/integration.js --browser"
   },
   "dependencies": {

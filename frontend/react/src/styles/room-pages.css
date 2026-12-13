@@ -44,7 +44,7 @@
 .room-review-stars { color: var(--gold); letter-spacing: 2px; }
 .room-review p { margin: 0 0 8px; color: #666; font-size: .9rem; white-space: pre-wrap; }
 .room-review small { color: #aaa; }
-.room-booking-sidebar { position: sticky; top: 90px; }
+.room-booking-sidebar { position: sticky; top: calc(var(--customer-nav-height) + 8px); }
 .room-booking-card { padding: 24px; }
 .room-nightly-price { margin: 0 0 20px; padding-bottom: 20px; border-bottom: 1px solid #f0ede6; text-align: center; }
 .room-nightly-price strong { color: var(--dark); font-size: 2rem; }

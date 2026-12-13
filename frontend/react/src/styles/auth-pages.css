@@ -1,6 +1,6 @@
 .auth-page {
   display: grid;
-  min-height: calc(100vh - 70px);
+  min-height: calc(100svh - var(--customer-nav-height));
   place-items: center;
   padding: 48px 20px;
   background: linear-gradient(135deg, var(--dark), var(--dark2));
@@ -15,7 +15,6 @@
 }
 
 .auth-card-register { width: min(100%, 480px); padding: 40px; }
-.customer-layout:has(.auth-page-register) .customer-header { position: relative; }
 .auth-page-register { grid-template-columns: minmax(0, 1fr); }
 .register-secret { position: relative; }
 .auth-card-register .form-group .register-secret input { padding-right: 46px; }
@@ -58,7 +57,7 @@
 .auth-logout-card .auth-subtitle { margin-bottom: 24px; }
 
 @media (max-width: 540px) {
-  .auth-page { min-height: calc(100vh - 70px); padding: 32px 16px; }
+  .auth-page { padding: 32px 16px; }
   .auth-card, .auth-card-register { padding: 32px 24px; }
   .auth-password-grid { grid-template-columns: 1fr; gap: 0; }
 }

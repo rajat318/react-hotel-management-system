@@ -1,3 +1,12 @@
+:root {
+  --customer-nav-height: 88px;
+}
+
+html:has(.customer-layout) {
+  scroll-padding-top: calc(var(--customer-nav-height) + 8px);
+  overscroll-behavior-y: none;
+}
+
 .customer-layout {
   display: flex;
   min-height: 100vh;
@@ -10,6 +19,7 @@
 
 .customer-header {
   position: sticky;
+  flex: none;
   z-index: 999;
   top: 0;
 }
@@ -17,7 +27,7 @@
 .navbar {
   position: relative;
   display: flex;
-  min-height: 70px;
+  min-height: var(--customer-nav-height);
   align-items: center;
   justify-content: space-between;
   gap: 24px;
@@ -320,22 +330,33 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
-  .navbar {
-    min-height: 88px;
-  }
+@media (max-width: 900px) {
+  :root { --customer-nav-height: 76px; }
 
-  .navbar .logo {
-    font-size: 1.8rem;
+  .navbar-menu-toggle {
+    display: inline-flex;
   }
 
   .nav-links {
-    gap: 34px;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    max-height: calc(100dvh - var(--customer-nav-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: stretch;
+    flex-direction: column;
+    padding: 0.5rem 5% 1.25rem;
+    background: var(--dark);
+    box-shadow: 0 12px 20px rgb(0 0 0 / 18%);
   }
 
-  .nav-links > a:not(.btn) {
-    font-size: 1rem;
-  }
+  .nav-links.is-open { display: flex; }
+  .nav-links > a { flex: none; }
+  .nav-links > a:not(.btn) { padding: 0.85rem 0.25rem; }
+  .nav-links .btn { align-self: flex-start; margin-top: 0.6rem; }
 }
 
 @media (max-width: 1023px) {
@@ -349,43 +370,12 @@
 }
 
 @media (max-width: 767px) {
-  .navbar {
-    min-height: 68px;
-    flex-wrap: wrap;
-    gap: 0;
-    padding: 0 4%;
-  }
+  :root { --customer-nav-height: 74px; }
 
-  .navbar-menu-toggle {
-    display: inline-flex;
-  }
-
-  .nav-links {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: none;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0;
-    padding: 8px 4% 18px;
-    background: var(--dark);
-    box-shadow: 0 12px 20px rgb(0 0 0 / 18%);
-  }
-
-  .nav-links.is-open {
-    display: flex;
-  }
-
-  .nav-links > a:not(.btn) {
-    padding: 11px 4px;
-  }
-
-  .nav-links .btn {
-    align-self: flex-start;
-    margin-top: 8px;
-  }
+  .navbar { gap: 0; }
+  .nav-links { padding: 8px 4% 18px; }
+  .nav-links > a:not(.btn) { padding: 11px 4px; }
+  .nav-links .btn { margin-top: 8px; }
 
   .site-footer {
     padding: 42px 5% 24px;
