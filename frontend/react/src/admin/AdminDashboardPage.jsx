@@ -1,5 +1,6 @@
+import BookingBadge from '../components/BookingBadge.jsx'
 import { useEffect } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link, useOutletContext } from 'react-router'
 import Button from '../components/Button.jsx'
 import Loading from '../components/Loading.jsx'
 import useApiResource from '../hooks/useApiResource.js'
@@ -9,13 +10,9 @@ const metrics = [
   ['total_rooms', 'Total rooms'],
   ['total_bookings', 'Total bookings'],
   ['active_customers', 'Active customers'],
-  ['pending_bookings', 'Pending bookings', 'Awaiting payment'],
+  ['pending_bookings', 'Pending payments', 'Awaiting payment'],
 ]
 
-const statusLabels = {
-  confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled',
-  pending: 'Pending', paid: 'Paid', unverified: 'Unverified',
-}
 
 export default function AdminDashboardPage() {
   const { reload: reloadSession } = useOutletContext()
@@ -63,10 +60,10 @@ export default function AdminDashboardPage() {
                 <th scope="col">Stay</th><th scope="col">Booking status</th><th scope="col">Payment</th><th scope="col">Total</th>
               </tr></thead>
               <tbody>{bookings.map((booking) => <tr key={booking.id}>
-                <th scope="row">#{booking.id}</th><td>{booking.guest_name}</td><td>{booking.room_number}</td>
+                <th scope="row"><Link className="management-link" to={'/admin/bookings/' + booking.id}>#{booking.id}</Link></th><td>{booking.guest_name}</td><td>{booking.room_number}</td>
                 <td>{bookingDate(booking.check_in)} – {bookingDate(booking.check_out)}</td>
-                <td>{statusLabels[booking.booking_status] ?? 'Unknown'}</td>
-                <td>{statusLabels[booking.payment_status] ?? 'Unknown'}</td>
+                <td><BookingBadge status={booking.booking_status} /></td>
+                <td><BookingBadge status={booking.payment_status} /></td>
                 <td>{money(booking.total_price)}</td>
               </tr>)}</tbody>
             </table>

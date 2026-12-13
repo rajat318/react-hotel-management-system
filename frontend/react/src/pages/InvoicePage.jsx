@@ -1,3 +1,4 @@
+import BookingBadge from '../components/BookingBadge.jsx'
 import { useParams } from 'react-router'
 import BookingAccess from '../components/BookingAccess.jsx'
 import Button from '../components/Button.jsx'
@@ -5,7 +6,6 @@ import Loading from '../components/Loading.jsx'
 import useApiResource from '../hooks/useApiResource.js'
 import { bookingDate, bookingMoney } from '../services/bookingFormat.js'
 
-const statusLabels = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', pending: 'Pending', paid: 'Paid', unverified: 'Unverified' }
 const methods = { pay_at_hotel: 'Pay at the hotel', cash: 'Cash', card: 'Card', upi: 'UPI' }
 
 function Invoice({ bookingId }) {
@@ -41,9 +41,9 @@ export function BookingInvoice({ invoice, backTo, backLabel }) {
             <p>Check-in {bookingDate(invoice.check_in)}</p><p>Check-out {bookingDate(invoice.check_out)}</p></section>
         </div>
         <dl className="booking-list">
-          <div><dt>Booking status</dt><dd>{statusLabels[invoice.booking_status]}</dd></div>
+          <div><dt>Booking status</dt><dd><BookingBadge status={invoice.booking_status} /></dd></div>
           <div><dt>Payment method</dt><dd>{methods[invoice.payment_method] ?? 'Unspecified'}</dd></div>
-          <div><dt>Payment status</dt><dd>{statusLabels[invoice.payment_status]}</dd></div>
+          <div><dt>Payment status</dt><dd><BookingBadge status={invoice.payment_status} /></dd></div>
           {invoice.nightly_rate && <div><dt>{invoice.nights} {invoice.nights === 1 ? 'night' : 'nights'} × {price(invoice.nightly_rate)}</dt><dd>{price(invoice.total)}</dd></div>}
           <div className="booking-total"><dt>Booking total</dt><dd>{price(invoice.total)}</dd></div>
         </dl>

@@ -1,3 +1,4 @@
+import BookingBadge from '../components/BookingBadge.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { roomImageUrl } from '../services/roomImage.js'
@@ -162,14 +163,14 @@ function BookingCard({ booking, onAction }) {
       {booking.room_image && <img className="booking-room-image" loading="lazy" src={roomImageUrl(booking.room_image)} alt={'Room ' + booking.room.number} />}
       <div className="account-booking-head">
         <div><p>Booking #{booking.id}</p><h3>Room {booking.room.number}{booking.room.type && ' · ' + booking.room.type}</h3></div>
-        <strong className={'account-status account-status-' + booking.booking_status}>{statusLabels[booking.booking_status]}</strong>
+        <BookingBadge status={booking.booking_status} />
       </div>
       <dl className="account-booking-details">
         <div><dt>Check-in</dt><dd>{bookingDate(booking.check_in)}</dd></div>
         <div><dt>Check-out</dt><dd>{bookingDate(booking.check_out)}</dd></div>
         <div><dt>Guests</dt><dd>{booking.guests}</dd></div>
         <div><dt>Total</dt><dd>{bookingMoney(booking.total, booking.currency)}</dd></div>
-        <div><dt>Payment</dt><dd>{statusLabels[booking.payment_status]}</dd></div>
+        <div><dt>Payment</dt><dd><BookingBadge status={booking.payment_status} /></dd></div>
         {booking.review_status && <div><dt>Review</dt><dd>{booking.review_status === 'pending' ? 'Awaiting approval' : statusLabels[booking.review_status]}</dd></div>}
       </dl>
       <div className="booking-actions">

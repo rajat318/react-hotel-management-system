@@ -1,6 +1,12 @@
 import { query } from '../database/db.js'
 import { filters, page } from '../services/pages.js'
-import { change, invoice, payment, source } from '../services/stays.js'
+import {
+  change,
+  invoice,
+  markPaid,
+  payment,
+  source,
+} from '../services/stays.js'
 import { id, fields, date, days, today, send, ensure } from '../validation.js'
 const guest =
   "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(b.invoice_snapshot,'$.guest.name')),u.name)"
@@ -96,13 +102,19 @@ export function reports(api) {
     if (b.customer_id) f.add('b.user_id=?', id(b.customer_id))
     send(res, await page(b, list + columns, source, f, order))
   })
-  api.get('/bookings/:id', async (req, res) =>
+  api.get(['/bookings/:id', '/bookings/:id/invoice'], async (req, res) =>
     send(res, await invoice(id(req.params.id))),
   )
   api.patch('/bookings/:id', async (req, res) => {
-    fields(req.body, ['status'])
+    fields(req.body, ['status', 'payment_status'])
+    ensure(Object.keys(req.body).length === 1)
     const n = id(req.params.id)
-    await change(n, req.body.status)
+    if ('payment_status' in req.body) {
+      ensure(req.body.payment_status === 'paid')
+      await markPaid(n)
+    } else {
+      await change(n, req.body.status)
+    }
     send(res, await invoice(n))
   })
   api.get(['/reports', '/reports/csv'], async (req, res) => {
@@ -124,6 +136,10 @@ export function reports(api) {
           order,
         f.args,
       )
+      for (const row of rows) {
+        if (row.payment_status === 'not_applicable')
+          row.payment_status = 'Not Applicable'
+      }
       res.attachment('hotel-bookings-' + today() + '.csv').type('text/csv')
       return res.send(
         'Booking ID,Guest,Email,Room,Type,Check In,Check Out,Total,Payment Status,Booking Status,Created At\r\n' +

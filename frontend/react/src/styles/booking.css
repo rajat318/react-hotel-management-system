@@ -92,3 +92,23 @@
   .booking-invoice .booking-panel { box-shadow: none; border: 0; padding: 0; }
   .booking-invoice-grid, .booking-list > div { break-inside: avoid; }
 }
+
+.booking-badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #414c5d;
+  background: #edf0f4;
+}
+.booking-badge-confirmed, .booking-badge-completed { color: #173454; background: #e5edf8; }
+.booking-badge-paid { color: #17543b; background: #e1f3ea; }
+.booking-badge-pending, .booking-badge-unverified { color: #704704; background: #fff0cc; }
+.booking-badge-cancelled { color: #842219; background: #f8e9e6; }
+.booking-management-actions { margin-top: 1.5rem; }
+@media (max-width: 600px) {
+  .booking-management-actions .btn { width: 100%; }
+}

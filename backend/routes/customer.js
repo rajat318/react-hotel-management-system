@@ -98,10 +98,11 @@ export function customer(api) {
   })
   api.post('/bookings/:id/cancel', user, async (req, res) => {
     const n = id(req.params.id)
-    await change(n, 'cancelled', req.user.id)
+    const booking = await change(n, 'cancelled', req.user.id)
     send(res, {
       id: n,
       booking_status: 'cancelled',
+      payment_status: booking.payment_status,
       stay_group: 'cancelled',
       can_cancel: false,
       can_review: false,

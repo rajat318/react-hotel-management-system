@@ -73,16 +73,7 @@
 .account-booking-head p, .account-booking-details dt { color: #555563; }
 .account-booking-head h3 { margin-top: 0.25rem; }
 
-.account-status {
-  border-radius: 100vw;
-  padding: 0.25rem 0.75rem;
-  background: #e6eeea;
-  color: #184832;
-  font-size: var(--customer-text-sm);
-}
 
-.account-status-cancelled { color: #842219; background: #f8e9e6; }
-.account-status-completed { color: #223864; background: #e8edf7; }
 
 .account-booking-details {
   display: grid;

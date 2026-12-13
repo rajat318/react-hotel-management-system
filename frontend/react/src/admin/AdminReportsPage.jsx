@@ -1,3 +1,4 @@
+import BookingBadge from '../components/BookingBadge.jsx'
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import Button from '../components/Button.jsx'
@@ -101,7 +102,7 @@ export default function AdminReportsPage() {
       {(booking) => <tr key={booking.id}>
         <th scope="row"><Link className="management-link" to={'/admin/bookings/' + booking.id}>#{booking.id}</Link></th>
         <td>{booking.guest_name}</td><td>{booking.room_number}</td><td>{bookingDate(booking.check_in)} – {bookingDate(booking.check_out)}</td>
-        <td>{labels[booking.booking_status] ?? 'Unknown'}</td><td>{labels[booking.payment_status] ?? 'Unknown'}</td><td>{bookingMoney(booking.total_price)}</td>
+        <td><BookingBadge status={booking.booking_status} /></td><td><BookingBadge status={booking.payment_status} /></td><td>{bookingMoney(booking.total_price)}</td>
       </tr>}
     </ManagementTable>
   </div>

@@ -314,10 +314,48 @@ test('isolated hotel migration', async (t) => {
       await admin('/admin/bookings?q=Guest')
       await admin('/admin/bookings/' + n)
       await winner(p + '/reviews', 'post', { rating: 4, comment: 'Early' }, 409)
-      await winner(p + '/cancel', 'post', {})
+      const path = '/admin' + p
+      const paid = { payment_status: 'paid' }
+      const visitor = await client(true)
+      await visitor('/auth/login', 'post', { email: email(i), password })
+      await visitor(path, 'patch', paid, 401)
+      await visitor(path + '/invoice', 'get', null, 401)
+      await admin(path, 'patch', { status: 'completed' }, 409)
+      await admin(path, 'patch', { ...paid, status: 'cancelled' }, 422)
+      await admin(path, 'patch', { payment_status: 'refunded' }, 422)
+      const cancelled = await winner(p + '/cancel', 'post', {})
+      assert.equal(cancelled.payment_status, 'not_applicable')
+      assert.equal(
+        (await winner('/account')).bookings[0].payment_status,
+        'not_applicable',
+      )
+      assert.equal(
+        (await admin(path + '/invoice')).payment_status,
+        'not_applicable',
+      )
+      assert.equal(
+        (await admin('/admin/dashboard')).summary.pending_bookings,
+        0,
+      )
+      assert.equal(
+        Number((await admin('/admin/reports')).summary.outstanding),
+        0,
+      )
+      assert.match((await admin('/admin/reports/csv')).text, /Not Applicable/)
+      await admin(path, 'patch', paid, 409)
       assert.ok((await loser(url)).available)
-      await admin('/admin' + p, 'patch', { status: 'confirmed' })
-      await admin('/admin' + p, 'patch', { status: 'cancelled' })
+      await admin(path, 'patch', { status: 'confirmed' })
+      assert.equal(
+        (await admin('/admin/dashboard')).summary.pending_bookings,
+        1,
+      )
+      assert.equal((await admin(path, 'patch', paid)).payment_status, 'paid')
+      await admin(path, 'patch', paid, 409)
+      await admin(path, 'patch', { status: 'cancelled' })
+      assert.equal((await winner(p + '/invoice')).payment_status, 'paid')
+      const { summary } = await admin('/admin/dashboard')
+      assert.equal(Number(summary.collected), 7500)
+      assert.equal(Number(summary.outstanding), 0)
     },
   )
   await t.test('reviews, moderation, dashboard, CSV and reports', async () => {
@@ -325,7 +363,10 @@ test('isolated hotel migration', async (t) => {
       'INSERT INTO bookings(user_id,room_id,check_in,check_out,total_price) VALUES(1,2,?,?,2500)',
       [future(-2), future(-1)],
     )
-    await admin('/admin/bookings/' + n, 'patch', { status: 'completed' })
+    const path = '/admin/bookings/' + n
+    await admin(path, 'patch', { status: 'completed' })
+    await admin(path, 'patch', { status: 'cancelled' }, 409)
+    await admin(path, 'patch', { payment_status: 'paid' }, 409)
     await a(
       '/bookings/' + n + '/reviews',
       'post',
@@ -462,6 +503,7 @@ test('isolated hotel migration', async (t) => {
           email(0),
           password,
           stay,
+          adminEmail,
           conflict,
           async () => {
             const booking = await reserve(b, 2, 5)

@@ -1,3 +1,4 @@
+import BookingBadge from '../components/BookingBadge.jsx'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import Button from '../components/Button.jsx'
@@ -7,8 +8,7 @@ import { ListFilters, ManagementState, ManagementTable } from './ManagementUI.js
 import { useAdminList, useAdminMutation, useManagementResource } from './useAdminManagement.js'
 
 const statuses = [['confirmed', 'Confirmed'], ['cancelled', 'Cancelled'], ['completed', 'Completed']]
-const labels = Object.fromEntries([...statuses, ['pending', 'Pending'], ['paid', 'Paid'], ['unverified', 'Unverified']])
-const actions = { confirmed: 'Restore booking', cancelled: 'Cancel booking', completed: 'Mark stay completed' }
+const actions = { confirmed: 'Restore booking', cancelled: 'Cancel booking', completed: 'Mark booking as completed', paid: 'Mark payment as paid' }
 
 export default function AdminBookingsPage() {
   const list = useAdminList('/admin/bookings')
@@ -19,10 +19,10 @@ export default function AdminBookingsPage() {
     <ManagementTable list={list} label="Bookings" empty="No bookings match these filters."
       columns={['Booking', 'Guest', 'Room', 'Stay', 'Status', 'Payment', 'Total']}>
       {(booking) => <tr key={booking.id}>
-        <th scope="row"><Link className="management-link" to={'/admin/bookings/' + booking.id}>#{booking.id}</Link></th>
+        <th scope="row"><Link className="management-link" to={'/admin/bookings/' + booking.id}>View details for #{booking.id}</Link></th>
         <td>{booking.guest_name}</td><td>{booking.room_number}</td>
         <td>{bookingDate(booking.check_in)} – {bookingDate(booking.check_out)}</td>
-        <td>{labels[booking.booking_status] ?? 'Unknown'}</td><td>{labels[booking.payment_status] ?? 'Unknown'}</td>
+        <td><BookingBadge status={booking.booking_status} /></td><td><BookingBadge status={booking.payment_status} /></td>
         <td>{bookingMoney(booking.total_price)}</td>
       </tr>}
     </ManagementTable>
@@ -39,10 +39,16 @@ export function AdminBookingDetailPage() {
   const booking = resource.data
 
   async function changeStatus(status) {
-    if (status === 'cancelled' && !window.confirm('Cancel booking #' + id + '?')) return
+    const paying = status === 'paid'
+    const warning = paying
+      ? ' Confirm that you received ' + bookingMoney(booking.total, booking.currency) + ' at the hotel.'
+      : status === 'cancelled' && booking.payment_status === 'paid'
+        ? ' The payment will remain recorded. No refund will be issued.'
+        : ''
+    if (!window.confirm(actions[status] + ' for reservation #' + id + '?' + warning)) return
     setNotice('')
-    if (await mutate(path, 'PATCH', { status })) {
-      setNotice('Booking status updated.')
+    if (await mutate(path, 'PATCH', paying ? { payment_status: 'paid' } : { status })) {
+      setNotice(paying ? 'Payment recorded.' : 'Booking status updated.')
       resource.reload()
     }
   }
@@ -62,12 +68,13 @@ export function AdminBookingDetailPage() {
         <div><dt>Check-in</dt><dd>{bookingDate(booking.check_in)}</dd></div>
         <div><dt>Check-out</dt><dd>{bookingDate(booking.check_out)}</dd></div>
         <div><dt>Guests</dt><dd>{booking.guests}</dd></div>
-        <div><dt>Booking status</dt><dd>{labels[booking.booking_status]}</dd></div>
-        <div><dt>Payment status</dt><dd>{labels[booking.payment_status] ?? 'Unknown'}</dd></div>
+        <div><dt>Booking status</dt><dd><BookingBadge status={booking.booking_status} /></dd></div>
+        <div><dt>Payment status</dt><dd><BookingBadge status={booking.payment_status} /></dd></div>
         <div><dt>Recorded total</dt><dd>{bookingMoney(booking.total, booking.currency)}</dd></div>
       </dl>
       {booking.special_requests && <p>Special requests: {booking.special_requests}</p>}
-      {booking.allowed_statuses.length > 0 && <div className="management-actions">
+      {(booking.can_mark_paid || booking.allowed_statuses.length > 0) && <div className="management-actions booking-management-actions">
+        {booking.can_mark_paid && <Button disabled={busy} onClick={() => changeStatus('paid')}>{actions.paid}</Button>}
         {booking.allowed_statuses.map((status) => <Button key={status} variant={status === 'cancelled' ? 'danger' : 'gold'} disabled={busy}
           onClick={() => changeStatus(status)}>{actions[status]}</Button>)}
       </div>}

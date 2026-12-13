@@ -120,6 +120,7 @@ export async function bookingBrowserCheck(
   email,
   password,
   stay,
+  adminEmail,
   conflict,
   reserve,
 ) {
@@ -180,18 +181,55 @@ export async function bookingBrowserCheck(
     await page.click('.room-booking-submit')
     await doubleSubmit()
     await page.waitForURL(/\/my-bookings$/)
-    const confirmation = await page.getByText(/Booking #\d+ confirmed/).innerText()
+    const confirmation = await page
+      .getByText(/Booking #\d+ confirmed/)
+      .innerText()
     const id = confirmation.match(/#(\d+)/)[1]
     const card = `.account-booking:has(a[href="/invoice/${id}"])`
     await page.locator('.navbar a[href="/my-bookings"]').waitFor()
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 844 })
       await checkPhotos(page, card + ' img', 1)
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      )
     }
     await page.locator(card + ' a').click()
     await page.waitForURL(/\/invoice\/\d+$/)
     assert.equal(posts, 2)
+    const staff = await browser.newPage()
+    staff.setDefaultTimeout(10000)
+    await staff.route('https://**/*', (route) => route.abort())
+    await staff.goto(origin + '/admin/login')
+    await staff.fill('[name=email]', adminEmail)
+    await staff.fill('[name=password]', password)
+    await staff.click('button[type=submit]')
+    await staff.waitForURL(origin + '/admin/dashboard')
+    await staff.goto(origin + '/admin/bookings')
+    await staff.getByText('View details for #' + id, { exact: true }).click()
+    const pay = staff.getByRole('button', { name: 'Mark payment as paid' })
+    await pay.waitFor()
+    for (const width of [1440, 390]) {
+      await staff.setViewportSize({ width, height: 844 })
+      assert.ok(
+        await staff.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      )
+    }
+    staff.once('dialog', (dialog) => dialog.dismiss())
+    await pay.click()
+    await staff.locator('.booking-badge-pending').waitFor()
+    staff.once('dialog', (dialog) => dialog.accept())
+    await pay.click()
+    await staff.locator('.booking-badge-paid').waitFor()
+    staff.once('dialog', (dialog) => dialog.accept())
+    await staff.getByRole('button', { name: 'Cancel booking' }).click()
+    await staff.locator('.booking-badge-cancelled').waitFor()
+    await staff.getByRole('link', { name: 'View invoice' }).click()
+    await staff.locator('.booking-invoice .booking-badge-paid').waitFor()
   } finally {
     await browser?.close()
     server.close()

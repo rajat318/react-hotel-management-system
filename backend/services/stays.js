@@ -208,10 +208,48 @@ export function change(n, status, user) {
       )
     }
     await q('UPDATE bookings SET booking_status=? WHERE id=?', [status, n])
+    if (user) {
+      return (
+        await q(
+          'SELECT ' +
+            payment +
+            ' AS payment_status FROM bookings b WHERE b.id=?',
+          [n],
+        )
+      )[0]
+    }
   })
 }
+function canMarkPaid(b) {
+  return (
+    ['confirmed', 'completed'].includes(b.booking_status) &&
+    b.payment_status === 'pending' &&
+    ['cash', 'pay_at_hotel'].includes(b.payment_method)
+  )
+}
+
+export function markPaid(n) {
+  return transaction(async (q) => {
+    const b = found(
+      (
+        await q(
+          'SELECT booking_status,payment_status,payment_method FROM bookings WHERE id=? FOR UPDATE',
+          [n],
+        )
+      )[0],
+    )
+    ensure(
+      canMarkPaid(b),
+      409,
+      'INVALID_TRANSITION',
+      'This payment cannot be recorded.',
+    )
+    await q("UPDATE bookings SET payment_status='paid' WHERE id=?", [n])
+  })
+}
+
 export const payment =
-  "CASE WHEN b.payment_status='paid' AND COALESCE(b.payment_method,'') NOT IN ('cash','pay_at_hotel') THEN 'unverified' ELSE b.payment_status END"
+  "CASE WHEN b.booking_status='cancelled' AND b.payment_status='pending' THEN 'not_applicable' WHEN b.payment_status='paid' AND COALESCE(b.payment_method,'') NOT IN ('cash','pay_at_hotel') THEN 'unverified' ELSE b.payment_status END"
 export const source =
   'bookings b JOIN users u ON u.id=b.user_id JOIN rooms r ON r.id=b.room_id LEFT JOIN room_types t ON t.id=r.type_id'
 export async function invoice(n, user) {
@@ -254,6 +292,10 @@ export async function invoice(n, user) {
     ...data,
     invoice_number: 'INV-' + String(n).padStart(6, '0'),
     legacy_details: !invoice_snapshot,
-    ...(!user && { customer_id: user_id, allowed_statuses: transitions(b) }),
+    ...(!user && {
+      customer_id: user_id,
+      allowed_statuses: transitions(b),
+      can_mark_paid: canMarkPaid(b),
+    }),
   }
 }
