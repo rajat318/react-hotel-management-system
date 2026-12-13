@@ -31,13 +31,13 @@ try {
     const first = card.locator('#register-password')
     const repeat = card.locator('#register-confirm-password')
     const submit = card.locator('[type=submit]')
-    assert.match(await card.locator('#password-hint').innerText(), /15 characters/)
+    assert.match(await card.locator('#password-hint').innerText(), /6 characters/)
     await submit.click()
     await checkLayout()
     assert.equal(await card.locator('.register-error').count(), 4)
     await card.locator('[name=name]').fill('Demo Guest')
     await card.locator('[name=email]').fill('demo@example.invalid')
-    await first.fill('a'.repeat(15))
+    await first.fill('a'.repeat(6))
     await repeat.fill('different')
     await card.getByRole('button', { name: 'Show password', exact: true }).click()
     assert.equal(await first.getAttribute('type'), 'text')
@@ -49,7 +49,7 @@ try {
     await submit.click()
     await card.getByText('Passwords do not match.').waitFor()
     const emoji = String.fromCodePoint(0x1f600)
-    for (const value of [' '.repeat(15), 'a'.repeat(14), emoji.repeat(14), 'a'.repeat(73), emoji.repeat(19)]) {
+    for (const value of [' '.repeat(6), 'a'.repeat(5), emoji.repeat(5), 'a'.repeat(73), emoji.repeat(19)]) {
       assert.throws(() => password(value), { code: 'WEAK_PASSWORD' })
       await first.fill(value)
       await repeat.fill(value)
@@ -58,7 +58,7 @@ try {
       await checkLayout()
     }
     assert.equal(submitted.length, 0)
-    const valid = width === 320 ? emoji.repeat(18) : 'a'.repeat(15)
+    const valid = width === 320 ? emoji.repeat(18) : 'a'.repeat(6)
     await first.fill(valid)
     await repeat.fill(valid)
     await submit.click()

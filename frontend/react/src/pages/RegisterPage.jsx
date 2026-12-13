@@ -6,7 +6,7 @@ import { apiRequest } from '../services/api.js'
 function passwordError(value) {
   if (!value.trim()) return 'Enter a password that is not blank.'
   if (value.includes('\0')) return 'Remove the null character from your password.'
-  if ([...value].length < 15) return 'Your password needs at least 15 characters.'
+  if ([...value].length < 6) return 'Your password needs at least 6 characters.'
   if (new TextEncoder().encode(value).length > 72) {
     return 'Use at most 72 bytes. Some characters, such as emoji, use several bytes.'
   }
@@ -41,7 +41,7 @@ function PasswordField({ confirm = false, error, visible, onToggle }) {
           </svg>
         </button>
       </div>
-      {!confirm && <small id="password-hint">At least 15 characters.</small>}
+      {!confirm && <small id="password-hint">At least 6 characters.</small>}
       {error && <small id={id + '-error'} className="register-error" role="alert">{error}</small>}
     </div>
   )

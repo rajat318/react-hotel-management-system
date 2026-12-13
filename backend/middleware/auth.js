@@ -1,3 +1,4 @@
+import { adminEmail } from '../administrator.js'
 import jwt from 'jsonwebtoken'
 import bcrypt from 'bcrypt'
 import { randomBytes } from 'node:crypto'
@@ -86,6 +87,27 @@ export function auth(api) {
       error: { code: 'RATE_LIMITED', message: 'Try again later.' },
     },
   })
+  api.post('/auth/login', limit, async (req, res) => {
+    const { email: address, password: p } = req.body
+    ensure(
+      typeof p === 'string' &&
+        p.length &&
+        Buffer.byteLength(p) <= 72 &&
+        !p.includes('\0'),
+    )
+    const [u] = await query(
+      "SELECT id,name,role,password,password_version FROM users WHERE email=? AND role IN ('admin','user') AND status='active'",
+      [email(address)],
+    )
+    const valid = await bcrypt.compare(
+      p,
+      (u?.password || dummy).replace(/^\$2y\$/, '$2b$'),
+    )
+    ensure(valid && u, 401, 'INVALID_CREDENTIALS', 'Invalid email or password.')
+    res.clearCookie(key(u.role === 'admin' ? 'user' : 'admin'), cookie)
+    issue(res, u, u.role)
+    send(res, { role: u.role, user: { id: u.id, name: u.name } })
+  })
   for (const role of ['user', 'admin']) {
     const base = role === 'admin' ? '/admin/auth' : '/auth'
     api.get(base + '/session', async (req, res) => {
@@ -95,31 +117,6 @@ export function auth(api) {
         user: u ? { id: u.id, name: u.name } : null,
         role: u ? role : null,
       })
-    })
-    api.post(base + '/login', limit, async (req, res) => {
-      const { email: address, password: p } = req.body
-      ensure(
-        typeof p === 'string' &&
-          p.length &&
-          Buffer.byteLength(p) <= 72 &&
-          !p.includes('\0'),
-      )
-      const [u] = await query(
-        "SELECT id,name,password,password_version FROM users WHERE email=? AND role=? AND status='active'",
-        [email(address), role],
-      )
-      const valid = await bcrypt.compare(
-        p,
-        (u?.password || dummy).replace(/^\$2y\$/, '$2b$'),
-      )
-      ensure(
-        valid && u,
-        401,
-        'INVALID_CREDENTIALS',
-        'Invalid email or password.',
-      )
-      issue(res, u, role)
-      send(res, { user: { id: u.id, name: u.name } })
     })
     api.post(base + '/logout', async (req, res) => {
       const u = await identity(req, res, role)
@@ -150,15 +147,22 @@ export function auth(api) {
         'PASSWORD_MISMATCH',
         'Passwords do not match.',
       )
+      const address = email(b.email)
+      ensure(
+        address !== adminEmail,
+        409,
+        'EMAIL_EXISTS',
+        'Email already registered.',
+      )
       const values = [
         text(b.name, 100, true),
-        email(b.email),
+        address,
         text(b.phone, 20),
         await bcrypt.hash(password(b.password), 12),
       ]
       try {
         await query(
-          'INSERT INTO users(name,email,phone,password) VALUES(?,?,?,?)',
+          "INSERT INTO users(name,email,phone,password,role) VALUES(?,?,?,?,'user')",
           values,
         )
       } catch (e) {

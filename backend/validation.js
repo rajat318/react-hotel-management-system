@@ -63,11 +63,11 @@ export function password(s) {
     typeof s === 'string' &&
       s.trim() &&
       !s.includes('\0') &&
-      [...s].length >= 15 &&
+      [...s].length >= 6 &&
       Buffer.byteLength(s) <= 72,
     422,
     'WEAK_PASSWORD',
-    'Use at least 15 characters and at most 72 bytes.',
+    'Use at least 6 characters and at most 72 bytes.',
   )
   return s
 }

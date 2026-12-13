@@ -24,7 +24,7 @@ import AdminStaffPage, { AdminStaffDetailPage } from '../admin/AdminStaffPage.js
 import AdminReviewsPage from '../admin/AdminReviewsPage.jsx'
 import AdminReportsPage from '../admin/AdminReportsPage.jsx'
 import AdminSettingsPage from '../admin/AdminSettingsPage.jsx'
-import { AdminLoginPage, AdminSessionRoutes, ProtectedAdminRoutes } from '../admin/AdminRoutes.jsx'
+import { AdminSessionRoutes, ProtectedAdminRoutes } from '../admin/AdminRoutes.jsx'
 
 
 export default function AppRoutes() {
@@ -50,7 +50,7 @@ export default function AppRoutes() {
         <Route path="/__preview" element={<CustomerComponentPreviewPage />} />
         <Route path="/__preview/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="admin" element={<AdminSessionRoutes />}>
-          <Route path="login" element={<AdminLoginPage />} />
+          <Route path="login" element={<Navigate to="/login" replace />} />
           <Route element={<ProtectedAdminRoutes />}>
             <Route index element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboardPage />} />

@@ -45,7 +45,9 @@ export async function browserCheck(app, email, password) {
             await page.fill('[name=email]', email(admin ? 2 : 0))
             await page.fill('[name=password]', password)
             await page.click('button[type=submit]')
-            await page.waitForURL((url) => url.pathname !== path)
+            await page.waitForURL(
+              (url) => url.pathname === (admin ? '/admin/dashboard' : '/'),
+            )
             await page.waitForLoadState('networkidle')
           }
           assert.ok(await page.locator('#root').innerText(), path)

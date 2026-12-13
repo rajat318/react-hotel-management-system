@@ -10,6 +10,7 @@
     "test:browser": "node backend/tests/integration.js --browser"
   },
   "dependencies": {
+    "@inquirer/password": "^5.3.2",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",

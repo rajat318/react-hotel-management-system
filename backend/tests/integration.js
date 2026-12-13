@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import mysql from 'mysql2/promise'
 import request from 'supertest'
 import sharp from 'sharp'
@@ -23,15 +22,21 @@ const { app } = await import('../app.js')
 const { env, config } = await import('../config/index.js')
 const { query, pool } = await import('../database/db.js')
 const { today } = await import('../validation.js')
-const password = randomBytes(24).toString('hex')
+const { adminEmail, createAdmin } = await import('../administrator.js')
+const password = randomBytes(3).toString('hex')
 const api = '/api/v1'
-async function client(admin = false) {
-  const agent = request.agent(app)
-  const token = (
-    await agent.get(api + (admin ? '/admin' : '') + '/auth/csrf').expect(200)
-  ).body.data.csrfToken
+async function client(admin = false, server = app) {
+  const agent = request.agent(server)
+  const tokens = {}
+  for (const prefix of admin ? ['', '/admin'] : [''])
+    tokens[prefix] = (
+      await agent.get(api + prefix + '/auth/csrf').expect(200)
+    ).body.data.csrfToken
   return async (path, method = 'get', body, status = 200) => {
-    const r = agent[method](api + path).set('X-CSRF-Token', token)
+    const r = agent[method](api + path).set(
+      'X-CSRF-Token',
+      tokens[admin && path.startsWith('/admin/') ? '/admin' : ''],
+    )
     if (Buffer.isBuffer(body)) r.attach('image', body, 'room.png')
     else if (body) r.send(body)
     const result = await r
@@ -106,7 +111,7 @@ test('isolated hotel migration', async (t) => {
     b = await client(),
     admin = await client(true)
   const users = [a, b],
-    email = (i) => 'test' + i + '@example.invalid'
+    email = (i) => (i === 2 ? adminEmail : 'test' + i + '@example.invalid')
   await t.test(
     'catalog, account creation, roles, PHP bcrypt compatibility and login',
     async () => {
@@ -131,6 +136,7 @@ test('isolated hotel migration', async (t) => {
           'post',
           {
             name: 'Guest',
+            role: 'admin',
             email: email(i),
             password,
             confirm_password: password,
@@ -155,21 +161,36 @@ test('isolated hotel migration', async (t) => {
         phone: '1234567890',
         address: 'Test',
       })
-      execFileSync(process.execPath, ['backend/admin.js'], {
-        env: {
-          ...e,
-          ADMIN_NAME: 'Test',
-          ADMIN_EMAIL: email(2),
-          ADMIN_PASSWORD: password,
-        },
-      })
-      await admin(
-        '/admin/auth/login',
+      const short = password.slice(1)
+      await assert.rejects(createAdmin(short), { code: 'WEAK_PASSWORD' })
+      await a(
+        '/auth/register',
         'post',
-        { email: email(1), password },
-        401,
+        {
+          name: 'Guest',
+          email: email(3),
+          password: short,
+          confirm_password: short,
+        },
+        422,
       )
-      await admin('/admin/auth/login', 'post', { email: email(2), password })
+      await a(
+        '/auth/register',
+        'post',
+        {
+          name: 'Guest',
+          email: adminEmail,
+          password,
+          confirm_password: password,
+        },
+        409,
+      )
+      await createAdmin(password)
+      assert.equal(
+        (await admin('/auth/login', 'post', { email: adminEmail, password }))
+          .role,
+        'admin',
+      )
       assert.ok((await admin('/admin/auth/session')).authenticated)
       await admin('/account', 'get', null, 401)
     },
@@ -320,5 +341,17 @@ test('isolated hotel migration', async (t) => {
     await a('/account', 'get', null, 401)
     await admin('/admin/auth/logout', 'post', {})
     await admin('/admin/settings', 'get', null, 401)
+  })
+  await t.test('failed logins share a rate limit across roles', async () => {
+    // Use fresh limiter stores so browser traffic cannot exhaust the global quota.
+    const isolated = await import('../app.js?login-limit')
+    const login = await client(false, isolated.app)
+    for (let i = 0; i < 16; i++)
+      await login(
+        '/auth/login',
+        'post',
+        { email: email(i % 2 ? 2 : 0), password: password + 'x' },
+        i === 15 ? 429 : 401,
+      )
   })
 })

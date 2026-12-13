@@ -1,18 +1,11 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import Button from '../components/Button.jsx'
 import { useSession } from '../context/useSession.js'
 import { apiRequest } from '../services/api.js'
 
-function safeDestination(value) {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && value !== '/login'
-    ? value
-    : '/account'
-}
-
 export default function LoginPage() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { refreshSession } = useSession()
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -24,12 +17,12 @@ export default function LoginPage() {
     const form = event.currentTarget
     const fields = new FormData(form)
     try {
-      await apiRequest('/auth/login', {
+      const { data } = await apiRequest('/auth/login', {
         method: 'POST',
         body: { email: fields.get('email'), password: fields.get('password') },
       })
       await refreshSession()
-      navigate(safeDestination(location.state?.from), { replace: true })
+      navigate(data.role === 'admin' ? '/admin/dashboard' : '/', { replace: true })
     } catch (requestError) {
       if (requestError.code === 'INVALID_CREDENTIALS') setError('Invalid email or password.')
       else if (requestError.code === 'VALIDATION_ERROR') setError(requestError.message)

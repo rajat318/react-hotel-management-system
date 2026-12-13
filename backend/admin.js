@@ -1,20 +1,42 @@
-import bcrypt from 'bcrypt'
-import { query, pool } from './database/db.js'
-import { email, password, text } from './validation.js'
+import promptPassword from '@inquirer/password'
+import { pool } from './database/db.js'
+import { env } from './config/index.js'
+import { adminEmail, createAdmin } from './administrator.js'
+import { password } from './validation.js'
+
 try {
-  const { ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD } = process.env
-  await query(
-    "INSERT INTO users(name,email,password,role) VALUES(?,?,?,'admin')",
-    [
-      text(ADMIN_NAME, 100, true),
-      email(ADMIN_EMAIL),
-      await bcrypt.hash(password(ADMIN_PASSWORD), 12),
-    ],
-  )
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw Error('Run this command in an interactive terminal.')
+  }
+  if (
+    process.argv.includes('--cloud') &&
+    (!env.db.ssl || ['localhost', '127.0.0.1', '::1'].includes(env.db.host))
+  ) {
+    throw Error('Configure a remote MySQL host and verified TLS for --cloud.')
+  }
+  console.log(`Creating ${adminEmail} on ${env.db.host}/${env.db.database}`)
+  const secret = await promptPassword({
+    message: 'Admin password',
+    validate(value) {
+      try {
+        password(value)
+        return true
+      } catch (error) {
+        return error.message
+      }
+    },
+  })
+  const confirmation = await promptPassword({ message: 'Confirm password' })
+  if (secret !== confirmation) throw Error('Passwords do not match.')
+  await createAdmin(secret)
   console.log('Administrator created.')
-} catch {
+} catch (error) {
   console.error(
-    'Admin creation failed. Check credentials, database and email uniqueness.',
+    error.code === 'ER_DUP_ENTRY'
+      ? 'Email already registered. No account changed.'
+      : error.constructor === Error && !error.code
+        ? error.message
+        : 'Admin creation cancelled or failed.',
   )
   process.exitCode = 1
 } finally {

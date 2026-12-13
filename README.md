@@ -24,7 +24,7 @@ node -p "require('node:crypto').randomBytes(48).toString('hex')"
 1. Set `JWT_SECRET` in `.env.node` to the generated value. Set the database connection fields for a new, empty database. Keep credentials out of Git.
 2. Select that database in your MySQL client and import [aiven.sql](backend/database/aiven.sql) once. This initializes the schema and sample catalog. Existing accounts and reservations require a separate data transfer.
 3. Run `npm run dev` and open the Vite URL. To serve the compiled site through Express, run `npm run build` followed by `npm start`. Check `http://localhost:3000/health` with the default port.
-4. To create an administrator, temporarily set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your shell and run `npm run admin`. Use at least 15 characters and at most 72 bytes. Clear those variables afterward.
+4. Run `npm run admin` in an interactive terminal to create the administrator for `rajatbanerjee1224@gmail.com`. Enter and confirm the hidden password (minimum 6 characters, maximum 72 bytes). Existing accounts are never overwritten. Public registration creates customers only. Both roles sign in at `/login`.
 
 ### Verify changes
 
@@ -33,6 +33,8 @@ Run `npm run lint` and `npm run build`. For integration tests, create `.env.node
 ### Render and Aiven
 
 Import the schema into a fresh Aiven MySQL database. Use [render.yaml](render.yaml) from the `main` branch as the Render Blueprint. Supply the database host, port, name, user, password and full PEM CA certificate in `DB_SSL_CA`. Literal `\n` separators are accepted. Production requires TLS and HTTPS. The Blueprint generates the JWT secret. Automatic deploys are disabled.
+
+For Aiven, run `npm run admin -- --cloud` in an interactive Render shell with the service environment, or from the project root with Aiven credentials, `DB_SSL=true` and the CA configured in the ignored `.env.node`. Verify the displayed host and database before entering the password.
 
 After deploying, verify `/health`, then check guest and administrator login. Email delivery, password recovery and online payments are disabled in this version.
 
