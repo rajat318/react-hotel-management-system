@@ -10,6 +10,8 @@ try {
   const page = await browser.newPage()
   page.setDefaultTimeout(4000)
   await page.route('https://**/*', route => route.abort())
+  await page.route('**/api/v1/settings/public', route => route.fulfill({json:{success:true,data:{maintenanceMode:false}}}))
+  await page.route('**/api/v1/auth/session', route => route.fulfill({json:{success:true,data:{authenticated:false}}}))
   const submitted = []
   // Capture valid submissions without creating customer records.
   await page.route('**/api/v1/auth/register', route => {
@@ -62,7 +64,9 @@ try {
     await first.fill(valid)
     await repeat.fill(valid)
     await submit.click()
-    await card.locator('.alert-success').waitFor()
+    // A blocked session cookie must not cause a second registration attempt.
+    await card.getByText(/account was created/i).waitFor()
+    assert.ok(await submit.isDisabled())
     assert.equal(submitted.length, 1)
     const body = submitted.pop()
     assert.equal(password(body.password), valid)

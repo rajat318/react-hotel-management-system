@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Link } from 'react-router'
+import { NavLink, Link, useLocation } from 'react-router'
 import Button from './Button.jsx'
 
 const customerLinks = [
@@ -11,6 +11,8 @@ const customerLinks = [
 
 export default function Navbar({ isAuthenticated = false, hotelName = 'Grand Azure Hotel' }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname, search, state } = useLocation()
+  const from = pathname === '/login' ? state?.from : pathname + search
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -57,10 +59,10 @@ export default function Navbar({ isAuthenticated = false, hotelName = 'Grand Azu
             </>
           ) : (
             <>
-              <Button to="/login" variant="outline" size="sm" onClick={closeMenu}>
+              <Button to="/login" state={{ from }} variant="outline" size="sm" onClick={closeMenu}>
                 Login
               </Button>
-              <Button to="/register" size="sm" onClick={closeMenu}>
+              <Button to="/register" state={{ from }} size="sm" onClick={closeMenu}>
                 Register
               </Button>
             </>

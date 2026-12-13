@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Button from '../components/Button.jsx'
 import { apiRequest } from '../services/api.js'
+import { useSession } from '../context/useSession.js'
+import { bookingReturn } from '../services/bookingReturn.js'
 
 function passwordError(value) {
   if (!value.trim()) return 'Enter a password that is not blank.'
@@ -51,13 +53,16 @@ export default function RegisterPage() {
   const [visible, setVisible] = useState({})
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const { refreshSession } = useSession()
+  const [created, setCreated] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function submitRegistration(event) {
     event.preventDefault()
+    if (submitting || created) return
     setError('')
-    setSuccess('')
     const form = event.currentTarget
     const fields = new FormData(form)
     const password = String(fields.get('password') || '')
@@ -93,9 +98,14 @@ export default function RegisterPage() {
           confirm_password: confirmation,
         },
       })
-      setSuccess(response?.data?.message || 'Account created successfully. You can now sign in.')
-      setVisible({})
       form.reset()
+      setVisible({})
+      const session = await refreshSession()
+      if (session.authenticated && session.role === 'user' && session.user?.id && session.user.id === response.data?.user?.id) {
+        navigate(bookingReturn(state?.from), { replace: true })
+      } else {
+        setCreated(true)
+      }
     } catch (requestError) {
       if (requestError.code === 'EMAIL_EXISTS') setError('Email already registered.')
       else if (['PASSWORD_MISMATCH', 'WEAK_PASSWORD', 'VALIDATION_ERROR'].includes(requestError.code)) setError(requestError.message)
@@ -111,10 +121,9 @@ export default function RegisterPage() {
         <Link className="auth-logo" to="/">Grand Azure</Link>
         <p className="auth-subtitle">Create your account</p>
         {error && <div className="alert alert-danger auth-alert" role="alert">{error}</div>}
-        {success && <div className="alert alert-success auth-alert" role="status">{success} <Link to="/login">Login now</Link></div>}
+        {created && <div className="alert alert-warning auth-alert" role="alert">Your account was created, but we couldn't verify your session. <Link to="/login">Sign in</Link></div>}
         <form noValidate onSubmit={submitRegistration} onChange={({ target }) => {
           setError('')
-          setSuccess('')
           setErrors(previous => ({
             ...previous,
             [target.name]: '',
@@ -145,7 +154,7 @@ export default function RegisterPage() {
             <PasswordField confirm error={errors.confirm_password} visible={visible.confirm}
               onToggle={() => setVisible({ ...visible, confirm: !visible.confirm })} />
           </div>
-          <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Creating Account…' : 'Create Account'}</Button>
+          <Button className="auth-submit" type="submit" disabled={submitting || created}>{submitting ? 'Creating Account…' : 'Create Account'}</Button>
         </form>
         <p className="auth-switch">Already have an account? <Link to="/login">Login</Link></p>
       </div>

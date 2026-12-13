@@ -68,6 +68,12 @@ function issue(
   )
   res.cookie(key(role), token, { ...cookie, expires: new Date(exp * 1000) })
 }
+function startSession(res, account, status = 200) {
+  const { id, name, role } = account
+  res.clearCookie(key(role === 'admin' ? 'user' : 'admin'), cookie)
+  issue(res, account, role)
+  return send(res, { role, user: { id, name } }, status)
+}
 export const protect = (role) => async (req, res, next) => {
   req.user = ensure(
     await identity(req, res, role),
@@ -104,9 +110,7 @@ export function auth(api) {
       (u?.password || dummy).replace(/^\$2y\$/, '$2b$'),
     )
     ensure(valid && u, 401, 'INVALID_CREDENTIALS', 'Invalid email or password.')
-    res.clearCookie(key(u.role === 'admin' ? 'user' : 'admin'), cookie)
-    issue(res, u, u.role)
-    send(res, { role: u.role, user: { id: u.id, name: u.name } })
+    startSession(res, u)
   })
   for (const role of ['user', 'admin']) {
     const base = role === 'admin' ? '/admin/auth' : '/auth'
@@ -154,16 +158,22 @@ export function auth(api) {
         'EMAIL_EXISTS',
         'Email already registered.',
       )
+      const name = text(b.name, 100, true)
       const values = [
-        text(b.name, 100, true),
+        name,
         address,
         text(b.phone, 20),
         await bcrypt.hash(password(b.password), 12),
       ]
       try {
-        await query(
-          "INSERT INTO users(name,email,phone,password,role) VALUES(?,?,?,?,'user')",
+        const { insertId } = await query(
+          "INSERT INTO users(name,email,phone,password,role,password_version) VALUES(?,?,?,?,'user',0)",
           values,
+        )
+        startSession(
+          res,
+          { id: insertId, name, role: 'user', password_version: 0 },
+          201,
         )
       } catch (e) {
         ensure(
@@ -174,11 +184,6 @@ export function auth(api) {
         )
         throw e
       }
-      send(
-        res,
-        { message: 'Account created successfully. You can now sign in.' },
-        201,
-      )
     },
   )
   api.post(['/auth/forgot-password', '/auth/reset-password'], () =>

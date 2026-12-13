@@ -57,6 +57,7 @@ export default function RoomDetailsPage() {
   }
 
   const amenities = typeof room.amenities === 'string' ? room.amenities.split(',').map((item) => item.trim()).filter(Boolean) : []
+  const bookingState = { from: '/rooms/' + room.id + (query.size ? '?' + query.toString() : '') }
   const roomName = `Room ${room.room_number} - ${room.type_name}`
 
   return (
@@ -122,7 +123,7 @@ export default function RoomDetailsPage() {
                 <Button type="submit" disabled={blocked} className="room-booking-submit">{availability.loading ? 'Checking availability...' : 'Proceed to Checkout'}</Button>
               </form>
             ) : (
-              <div className="room-login-prompt"><p>Please login to book this room</p><Button to="/login" state={{ from: '/rooms/' + room.id + (query.size ? '?' + query.toString() : '') }} className="room-booking-submit">Login to Book</Button><p className="room-register-prompt">Don't have an account? <Link to="/register">Register</Link></p></div>
+              <div className="room-login-prompt"><p>Please login to book this room</p><Button to="/login" state={bookingState} className="room-booking-submit">Login to Book</Button><p className="room-register-prompt">Don't have an account? <Link to="/register" state={bookingState}>Register</Link></p></div>
             )}
           </div>
         </aside>

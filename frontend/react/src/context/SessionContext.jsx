@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../services/api.js'
 import { initialSession, SessionContext } from './sessionContext.js'
 
 export function SessionProvider({ children }) {
   const [session, setSession] = useState(initialSession)
 
+  // A slow initial request must not replace a newer sign-in or logout.
+  const latest = useRef(0)
   const loadSession = useCallback(async (shouldCommit = () => true) => {
+    const request = ++latest.current
     try {
       const response = await apiRequest('/auth/session')
       const data = response?.data ?? {}
@@ -15,7 +18,7 @@ export function SessionProvider({ children }) {
         role: data.role ?? null,
         user: data.user ?? null,
       }
-      if (shouldCommit()) setSession(nextSession)
+      if (request === latest.current && shouldCommit()) setSession(nextSession)
       return nextSession
     } catch {
       const unavailableSession = {
@@ -24,7 +27,7 @@ export function SessionProvider({ children }) {
         role: null,
         user: null,
       }
-      if (shouldCommit()) setSession(unavailableSession)
+      if (request === latest.current && shouldCommit()) setSession(unavailableSession)
       return unavailableSession
     }
   }, [])

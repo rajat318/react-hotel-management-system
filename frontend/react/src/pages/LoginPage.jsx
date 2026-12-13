@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Button from '../components/Button.jsx'
 import { useSession } from '../context/useSession.js'
 import { apiRequest } from '../services/api.js'
 
 export default function LoginPage() {
+  const { state } = useLocation()
   const navigate = useNavigate()
   const { refreshSession } = useSession()
   const [error, setError] = useState('')
@@ -50,7 +51,7 @@ export default function LoginPage() {
           <div className="auth-recovery-link"><Link to="/forgot-password">Forgot Password?</Link></div>
           <Button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Signing In…' : 'Sign In'}</Button>
         </form>
-        <p className="auth-switch">Don't have an account? <Link to="/register">Register</Link></p>
+        <p className="auth-switch">Don't have an account? <Link to="/register" state={{ from: state?.from }}>Register</Link></p>
         <Link className="auth-home-link" to="/">← Back to Home</Link>
       </div>
     </section>

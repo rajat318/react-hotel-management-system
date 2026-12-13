@@ -132,7 +132,7 @@ test('isolated hotel migration', async (t) => {
       await a('/account', 'get', null, 401)
       await admin('/admin/dashboard', 'get', null, 401)
       for (const [i, c] of users.entries()) {
-        await c(
+        const registered = await c(
           '/auth/register',
           'post',
           {
@@ -144,6 +144,18 @@ test('isolated hotel migration', async (t) => {
           },
           201,
         )
+        assert.deepEqual(registered, {
+          role: 'user',
+          user: { id: i + 1, name: 'Guest' },
+        })
+        const session = await c('/auth/session')
+        assert.equal(session.authenticated, true)
+        assert.deepEqual(session.user, registered.user)
+        await c('/account')
+        await c('/admin/dashboard', 'get', null, 401)
+        await c('/auth/logout', 'post', {})
+        assert.equal((await c('/auth/session')).authenticated, false)
+        await c('/account', 'get', null, 401)
         if (!i) {
           const [u] = await query('SELECT password FROM users WHERE id=1')
           await query('UPDATE users SET password=? WHERE id=1', [
@@ -199,6 +211,32 @@ test('isolated hotel migration', async (t) => {
       await admin('/account', 'get', null, 401)
     },
   )
+  await t.test(
+    'duplicate and failed registrations issue no session',
+    async () => {
+      const visitor = await client()
+      const input = {
+        name: 'Guest',
+        email: email(0).toUpperCase(),
+        password,
+        confirm_password: password,
+      }
+      const duplicate = await visitor('/auth/register', 'post', input, 409)
+      assert.equal(duplicate.body.error.code, 'EMAIL_EXISTS')
+      assert.equal((await visitor('/auth/session')).authenticated, false)
+      await visitor(
+        '/auth/register',
+        'post',
+        { ...input, email: email(4), confirm_password: password + 'x' },
+        422,
+      )
+      assert.equal((await visitor('/auth/session')).authenticated, false)
+      assert.equal(
+        (await query('SELECT id FROM users WHERE email=?', [email(4)])).length,
+        0,
+      )
+    },
+  )
   if (e.BROWSER_TEST === 'true' || process.argv.includes('--browser'))
     await t.test('Chrome at mobile and desktop widths', async () => {
       const { browserCheck } = await import('./browser.js')
@@ -209,6 +247,16 @@ test('isolated hotel migration', async (t) => {
   const future = (n) =>
     new Date(Date.parse(today()) + 86400000 * n).toISOString().slice(0, 10)
   const stay = { check_in: future(2), check_out: future(5), guests: 2 }
+  if (e.BROWSER_TEST === 'true' || process.argv.includes('--browser')) {
+    await t.test(
+      'automatic customer session, reload, logout and booking returns',
+      async () => {
+        const { registrationBrowserCheck } = await import('./browser.js')
+        const isolated = await import('../app.js?registration')
+        await registrationBrowserCheck(isolated.app, email, password, stay)
+      },
+    )
+  }
   const url = '/rooms/1/availability?' + new URLSearchParams(stay)
   const offer = await a(url)
   const body = {

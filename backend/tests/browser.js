@@ -145,3 +145,85 @@ export async function bookingBrowserCheck(
     server.close()
   }
 }
+
+export async function registrationBrowserCheck(app, email, password, stay) {
+  const server = app.listen(0, '127.0.0.1')
+  let browser
+  try {
+    browser = await chromium.launch({ channel: 'chrome', headless: true })
+    const origin = 'http://127.0.0.1:' + server.address().port
+    const page = await browser.newPage()
+    page.setDefaultTimeout(10000)
+    await page.route('https://**/*', (route) => route.abort())
+    const account = page.locator('.navbar a[href="/account"]')
+    const register = page.locator('.navbar a[href="/register"]')
+    let logins = 0
+    page.on('request', (r) => {
+      if (r.url().endsWith('/auth/login')) logins++
+    })
+    async function submit(index) {
+      await page.fill('#register-name', 'New Guest')
+      await page.fill('#register-email', email(index))
+      await page.fill('#register-password', password)
+      await page.fill('#register-confirm-password', password)
+      await page.click('.auth-card-register button[type=submit]')
+    }
+    async function logout() {
+      await page.click('.navbar a[href="/logout"]')
+      await page.click('.auth-logout-card button')
+      await page.waitForURL(origin + '/')
+      await register.waitFor()
+      assert.equal(
+        (await page.request.get(origin + '/api/v1/account')).status(),
+        401,
+      )
+    }
+    await page.goto(origin + '/register')
+    await submit(0)
+    await page.getByText('Email already registered.').waitFor()
+    assert.equal(await account.count(), 0)
+    await submit(5)
+    await page.waitForURL(origin + '/')
+    await account.waitFor()
+    const cookie = (await page.context().cookies()).find(
+      (c) => c.name === 'hotel_user',
+    )
+    assert.ok(
+      cookie?.httpOnly &&
+        cookie.sameSite === 'Lax' &&
+        cookie.expires > Date.now() / 1000,
+    )
+    await page.reload()
+    await account.waitFor()
+    assert.equal(
+      (await page.request.get(origin + '/api/v1/account')).status(),
+      200,
+    )
+    assert.equal(
+      (await page.request.get(origin + '/api/v1/admin/dashboard')).status(),
+      401,
+    )
+    await logout()
+    const dates = new URLSearchParams(stay)
+    const room = origin + '/rooms/1?' + dates
+    await page.goto(room + '&next=https://example.invalid')
+    await page.click('.room-register-prompt a')
+    await submit(6)
+    await page.waitForURL(room)
+    await page.locator('.room-booking-submit:enabled').waitFor()
+    assert.equal(await page.inputValue('#detail-check-in'), stay.check_in)
+    await logout()
+    const checkout = origin + '/checkout?room_id=1&' + dates
+    await page.goto(checkout)
+    await page.click('.booking-state a[href="/login"]')
+    await page.click('.auth-switch a[href="/register"]')
+    await submit(7)
+    await page.waitForURL(checkout)
+    await page.locator('.booking-form').waitFor()
+    await account.waitFor()
+    assert.equal(logins, 0)
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+}
