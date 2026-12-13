@@ -162,7 +162,7 @@ test('isolated hotel migration', async (t) => {
         address: 'Test',
       })
       const short = password.slice(1)
-      await assert.rejects(createAdmin(short), { code: 'WEAK_PASSWORD' })
+      await assert.rejects(createAdmin(short, query), { code: 'WEAK_PASSWORD' })
       await a(
         '/auth/register',
         'post',
@@ -185,7 +185,10 @@ test('isolated hotel migration', async (t) => {
         },
         409,
       )
-      await createAdmin(password)
+      await createAdmin(password, query)
+      await assert.rejects(createAdmin(password, query), {
+        code: 'ER_DUP_ENTRY',
+      })
       assert.equal(
         (await admin('/auth/login', 'post', { email: adminEmail, password }))
           .role,

@@ -34,7 +34,9 @@ Run `npm run lint` and `npm run build`. For integration tests, create `.env.node
 
 Import the schema into a fresh Aiven MySQL database. Use [render.yaml](render.yaml) from the `main` branch as the Render Blueprint. Supply the database host, port, name, user, password and full PEM CA certificate in `DB_SSL_CA`. Literal `\n` separators are accepted. Production requires TLS and HTTPS. The Blueprint generates the JWT secret. Automatic deploys are disabled.
 
-For Aiven, run `npm run admin -- --cloud` in an interactive Render shell with the service environment, or from the project root with Aiven credentials, `DB_SSL=true` and the CA configured in the ignored `.env.node`. Verify the displayed host and database before entering the password.
+For Aiven, run `npm run admin -- --cloud` in an interactive Render shell with the service environment. To use a local terminal without storing the database password, set `DB_HOST`, `DB_PORT`, and `DB_USER` for the Aiven service and run `node backend/admin.js --aiven`. This targets `defaultdb` over verified TLS. It prompts for the database password, CA file path (unless `DB_SSL_CA` is set), and a new administrator password with confirmation. An existing account stops creation.
+
+Only for the Grand Azure production database, append `--verify-live` to the `--aiven` command to sign in once at `https://grandazure.onrender.com` with the newly created account. This optional test needs Chrome and the development dependencies. A failed live check leaves the created account intact.
 
 After deploying, verify `/health`, then check guest and administrator login. Email delivery, password recovery and online payments are disabled in this version.
 

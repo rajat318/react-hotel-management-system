@@ -39,6 +39,16 @@ export async function browserCheck(app, email, password) {
           '/admin/reports',
         ]) {
           if (width === 1440 && path.endsWith('login')) continue
+          if (width === 390 && path === '/admin/login') {
+            await page.goto(origin + '/admin/dashboard')
+            await page.waitForURL(origin + '/login')
+            assert.equal(
+              (
+                await page.request.get(origin + '/api/v1/admin/dashboard')
+              ).status(),
+              401,
+            )
+          }
           await page.goto(origin + path, { waitUntil: 'networkidle' })
           if (path.endsWith('login')) {
             const admin = path.startsWith('/admin')
