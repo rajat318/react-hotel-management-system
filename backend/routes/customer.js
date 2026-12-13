@@ -48,7 +48,7 @@ export function customer(api) {
     const rows = await query(
       'SELECT b.id,b.check_in,b.check_out,b.guests,b.total_price AS total,' +
         payment +
-        ' AS payment_status,b.booking_status,b.invoice_snapshot,r.room_number,t.name AS room_type,v.status AS review_status FROM ' +
+        ' AS payment_status,b.booking_status,b.invoice_snapshot,r.image AS room_image,r.room_number,t.name AS room_type,v.status AS review_status FROM ' +
         source +
         ' LEFT JOIN reviews v ON v.booking_id=b.id WHERE b.user_id=? ORDER BY b.check_in DESC,b.id DESC',
       [req.user.id],

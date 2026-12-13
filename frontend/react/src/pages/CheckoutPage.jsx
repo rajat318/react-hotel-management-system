@@ -54,7 +54,7 @@ function Checkout({ selection, customerId }) {
         },
       })
       sessionStorage.removeItem(storageKey)
-      navigate('/invoice/' + response.data.id, { replace: true })
+      navigate('/my-bookings', { replace: true, state: { bookedId: response.data.id } })
     } catch (error) {
       if (error.code === 'CSRF_INVALID') {
         try {
@@ -83,7 +83,7 @@ function Checkout({ selection, customerId }) {
       <div className="booking-actions"><Button to={editPath}>Edit stay</Button><Button variant="outline" onClick={recheck}>Try again</Button></div>
     </section>
   }
-  if (recoveredBookingId) return <Navigate to={'/invoice/' + recoveredBookingId} replace />
+  if (recoveredBookingId) return <Navigate to="/my-bookings" state={{ bookedId: recoveredBookingId }} replace />
 
   const { guest, room, stay } = quote
   return (

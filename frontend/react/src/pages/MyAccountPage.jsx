@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
+import { roomImageUrl } from '../services/roomImage.js'
 import BookingAccess from '../components/BookingAccess.jsx'
 import Button from '../components/Button.jsx'
 import Loading from '../components/Loading.jsx'
@@ -158,6 +159,7 @@ function BookingActionDialog({ action, booking, onClose, onComplete }) {
 function BookingCard({ booking, onAction }) {
   return (
     <li className="card booking-panel account-booking">
+      {booking.room_image && <img className="booking-room-image" loading="lazy" src={roomImageUrl(booking.room_image)} alt={'Room ' + booking.room.number} />}
       <div className="account-booking-head">
         <div><p>Booking #{booking.id}</p><h3>Room {booking.room.number}{booking.room.type && ' · ' + booking.room.type}</h3></div>
         <strong className={'account-status account-status-' + booking.booking_status}>{statusLabels[booking.booking_status]}</strong>
@@ -171,7 +173,7 @@ function BookingCard({ booking, onAction }) {
         {booking.review_status && <div><dt>Review</dt><dd>{booking.review_status === 'pending' ? 'Awaiting approval' : statusLabels[booking.review_status]}</dd></div>}
       </dl>
       <div className="booking-actions">
-        <Button variant="outline" size="sm" to={'/invoice/' + booking.id}>View invoice</Button>
+        <Button variant="outline" size="sm" to={'/invoice/' + booking.id}>View details &amp; invoice</Button>
         {booking.can_cancel && <Button variant="outline" size="sm" onClick={() => onAction('cancel', booking)}>Cancel booking</Button>}
         {booking.can_review && <Button size="sm" onClick={() => onAction('review', booking)}>Write a review</Button>}
       </div>
@@ -179,13 +181,16 @@ function BookingCard({ booking, onAction }) {
   )
 }
 
-function AccountDashboard({ initialData }) {
+function AccountDashboard({ initialData, bookingsOnly, bookedId }) {
   const [profile, setProfile] = useState(initialData.profile)
   const [bookings, setBookings] = useState(initialData.bookings)
   const [group, setGroup] = useState('all')
   const [status, setStatus] = useState('all')
   const [dialog, setDialog] = useState(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() =>
+    bookingsOnly && bookings.some((item) => item.id === bookedId && item.booking_status === 'confirmed')
+      ? `Booking #${bookedId} confirmed. Pay at the hotel.`
+      : '')
   const visibleBookings = bookings.filter((booking) => (group === 'all' || booking.stay_group === group)
     && (status === 'all' || booking.booking_status === status))
 
@@ -202,9 +207,9 @@ function AccountDashboard({ initialData }) {
 
   return (
     <>
-      <header className="page-header"><h1>My Account</h1><p>Welcome, {profile.name}</p></header>
+      <header className="page-header"><h1>{bookingsOnly ? 'My Bookings' : 'My Account'}</h1><p>Welcome, {profile.name}</p></header>
       <div className="section account-dashboard">
-        <div className="account-overview">
+        {!bookingsOnly && <div className="account-overview">
           <ProfileForm profile={profile} onSave={setProfile} />
           <section className="card booking-panel account-summary" aria-labelledby="stay-summary-title">
             <h2 id="stay-summary-title">Stay summary</h2>
@@ -212,9 +217,9 @@ function AccountDashboard({ initialData }) {
               {stayGroups.map(({ value, label }) => <div key={value}><dt>{label}</dt><dd>{bookings.filter((booking) => booking.stay_group === value).length}</dd></div>)}
             </dl>
           </section>
-        </div>
+        </div>}
         <section className="account-history" aria-labelledby="booking-history-title">
-          <h2 id="booking-history-title">My bookings</h2>
+          <h2 id="booking-history-title">{bookingsOnly ? 'Booking history' : 'My bookings'}</h2>
           <div className="account-filters">
             <label>Stay<select value={group} onChange={(event) => setGroup(event.target.value)}>
               <option value="all">All stays</option>
@@ -240,21 +245,22 @@ function AccountDashboard({ initialData }) {
   )
 }
 
-function AccountResource() {
+function AccountResource({ bookingsOnly }) {
   const { data, loading, error, reload } = useApiResource('/account')
   const location = useLocation()
   if (loading) return <section className="section"><Loading label="Loading your account" /></section>
   if (error) {
     return <section className="section booking-state">
-      <h1>My Account</h1><p role="alert">{error.message}</p>
+      <h1>{bookingsOnly ? 'My Bookings' : 'My Account'}</h1><p role="alert">{error.message}</p>
       <div className="booking-actions">{error.status === 401
         ? <Button to="/login" state={{ from: location.pathname }}>Sign in</Button>
         : <Button onClick={reload}>Try again</Button>}</div>
     </section>
   }
-  return <AccountDashboard initialData={data} />
+  return <AccountDashboard initialData={data} bookingsOnly={bookingsOnly} bookedId={location.state?.bookedId} />
 }
 
-export default function MyAccountPage() {
-  return <BookingAccess>{(user) => <AccountResource key={user.id} />}</BookingAccess>
+export default function MyAccountPage({ bookingsOnly = false }) {
+  const locationKey = useLocation().pathname
+  return <BookingAccess>{(user) => <AccountResource key={user.id + locationKey} bookingsOnly={bookingsOnly} />}</BookingAccess>
 }

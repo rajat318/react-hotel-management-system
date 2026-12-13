@@ -179,6 +179,17 @@ export async function bookingBrowserCheck(
     await room.first().click()
     await page.click('.room-booking-submit')
     await doubleSubmit()
+    await page.waitForURL(/\/my-bookings$/)
+    const confirmation = await page.getByText(/Booking #\d+ confirmed/).innerText()
+    const id = confirmation.match(/#(\d+)/)[1]
+    const card = `.account-booking:has(a[href="/invoice/${id}"])`
+    await page.locator('.navbar a[href="/my-bookings"]').waitFor()
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      await checkPhotos(page, card + ' img', 1)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+    await page.locator(card + ' a').click()
     await page.waitForURL(/\/invoice\/\d+$/)
     assert.equal(posts, 2)
   } finally {

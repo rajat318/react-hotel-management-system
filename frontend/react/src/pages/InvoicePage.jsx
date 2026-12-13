@@ -17,7 +17,7 @@ function Invoice({ bookingId }) {
     </section>
   }
 
-  return <BookingInvoice invoice={invoice} backTo="/rooms" backLabel="Browse rooms" />
+  return <BookingInvoice invoice={invoice} backTo="/my-bookings" backLabel="Back to My Bookings" />
 }
 
 export function BookingInvoice({ invoice, backTo, backLabel }) {

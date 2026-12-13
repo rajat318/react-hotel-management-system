@@ -2,6 +2,7 @@
 export function bookingReturn(from) {
   if (typeof from !== 'string') return '/'
   const [path, search] = from.split('?')
+  if (path === '/my-bookings') return path
   const checkout = path === '/checkout'
   const listing = path === '/rooms'
   if (!listing && !checkout && !/^\/rooms\/[1-9]\d*$/.test(path)) return '/'

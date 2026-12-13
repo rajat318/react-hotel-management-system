@@ -42,6 +42,7 @@ export default function AppRoutes() {
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="logout" element={<LogoutPage />} />
+          <Route path="my-bookings" element={<MyAccountPage bookingsOnly />} />
           <Route path="account" element={<MyAccountPage />} />
           <Route path="checkout" element={<CheckoutPage />} />
           <Route path="invoice/:bookingId" element={<InvoicePage />} />

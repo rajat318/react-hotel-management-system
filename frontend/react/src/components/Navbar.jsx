@@ -50,6 +50,7 @@ export default function Navbar({ isAuthenticated = false, hotelName = 'Grand Azu
 
           {isAuthenticated ? (
             <>
+              <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>
               <NavLink to="/account" onClick={closeMenu} className={({ isActive }) => (isActive ? 'active' : undefined)}>
                 My Account
               </NavLink>

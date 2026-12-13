@@ -73,6 +73,7 @@ const routes = [
   ['/register', '#register-name'],
   ['/forgot-password', '.auth-card'],
   ['/reset-password', '.auth-card'],
+  ['/my-bookings', '.account-history', true],
   ['/account', '.account-dashboard', true],
   ['/logout', '.auth-logout-card button', true],
   ['/checkout?room_id=1&' + new URLSearchParams(stay), '.booking-form', true],

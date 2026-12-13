@@ -47,6 +47,21 @@
   padding: 0;
 }
 
+.account-booking .booking-room-image { margin-bottom: 1rem; max-height: 240px; }
+
+@media (min-width: 760px) {
+  .account-booking:has(.booking-room-image) {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    column-gap: var(--customer-space-3);
+  }
+  .account-booking .booking-room-image {
+    grid-row: 1 / 4;
+    height: 100%;
+    margin: 0;
+  }
+}
+
 .account-booking-head {
   display: flex;
   justify-content: space-between;
