@@ -1,5 +1,30 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+async function checkPhotos(page, selector, count) {
+  const images = page.locator(selector)
+  await images.first().waitFor()
+  assert.equal(await images.count(), count)
+  const paths = await images.evaluateAll(async (elements) =>
+    Promise.all(
+      elements.map(async (image) => {
+        image.loading = 'eager'
+        await image.decode()
+        const rect = image.getBoundingClientRect()
+        if (
+          image.naturalWidth !== 1600 ||
+          image.naturalHeight !== 1000 ||
+          rect.width <= 0 ||
+          rect.right > innerWidth + 1
+        )
+          throw Error('Invalid photo layout: ' + image.src)
+        return new URL(image.src).pathname
+      }),
+    ),
+  )
+  assert.equal(new Set(paths).size, count)
+  for (const path of paths)
+    assert.match(path, /^\/frontend\/uploads\/rooms\/room-\d+\.webp$/)
+}
 export async function browserCheck(app, email, password) {
   const server = app.listen(0, '127.0.0.1')
   try {
@@ -60,6 +85,18 @@ export async function browserCheck(app, email, password) {
             )
             await page.waitForLoadState('networkidle')
           }
+          if (path === '/' || path === '/rooms')
+            await checkPhotos(page, '.room-card-image', path === '/' ? 3 : 6)
+          if (path === '/rooms/1')
+            await checkPhotos(page, '.room-detail-image', 1)
+          if (path === '/admin/rooms') {
+            await checkPhotos(page, '.management-room-thumbnail', 6)
+            await page
+              .getByRole('button', { name: 'Edit', exact: true })
+              .first()
+              .click()
+            await checkPhotos(page, '.management-room-image', 1)
+          }
           assert.ok(await page.locator('#root').innerText(), path)
           assert.ok(
             await page.evaluate(
@@ -105,6 +142,10 @@ export async function bookingBrowserCheck(
     await page.click('.room-booking-submit')
     const submit = page.locator('.booking-form button[type=submit]')
     await submit.waitFor()
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      await checkPhotos(page, '.booking-room-image', 1)
+    }
     const release = await reserve()
     let posts = 0
     page.on('request', (r) => {

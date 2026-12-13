@@ -1,7 +1,7 @@
 ﻿import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import mysql from 'mysql2/promise'
 import request from 'supertest'
 import sharp from 'sharp'
@@ -125,10 +125,18 @@ test('isolated hotel migration', async (t) => {
         await request(app)
           .get('/frontend/uploads/facilities/' + image)
           .expect(200)
-      for (const { image } of (await a('/rooms')).rooms)
-        await request(app)
+      const images = new Set()
+      for (const { image, room_number } of (await a('/rooms')).rooms) {
+        assert.equal(image, 'room-' + room_number + '.webp')
+        const photo = await request(app)
           .get('/frontend/uploads/rooms/' + image)
           .expect(200)
+          .expect('Content-Type', /image\/webp/)
+        const metadata = await sharp(photo.body).metadata()
+        assert.deepEqual([metadata.width, metadata.height], [1600, 1000])
+        images.add(createHash('sha256').update(photo.body).digest('hex'))
+      }
+      assert.equal(images.size, 6)
       await a('/account', 'get', null, 401)
       await admin('/admin/dashboard', 'get', null, 401)
       for (const [i, c] of users.entries()) {
@@ -272,6 +280,7 @@ test('isolated hotel migration', async (t) => {
     'concurrent booking, replay, ownership, cancellation, reactivation, invoice',
     async () => {
       assert.equal(offer.total, '7500.00')
+      assert.equal(offer.room_image, 'room-101.webp')
       await a('/bookings', 'post', { ...body, payment_method: 'card' }, 422)
       await a('/bookings', 'post', { ...body, nightly_rate: '1.00' }, 409)
       const attempts = await Promise.allSettled(

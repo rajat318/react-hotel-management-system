@@ -78,6 +78,7 @@ export async function quote(q, n, s) {
         : null
   return {
     room: { id: n, number: r.room_number, type: r.name, capacity: r.capacity },
+    room_image: r.image,
     stay: s,
     nightly_rate: r.price_per_night,
     total: (cents / 100).toFixed(2),

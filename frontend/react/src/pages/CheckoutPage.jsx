@@ -5,6 +5,7 @@ import Button from '../components/Button.jsx'
 import Loading from '../components/Loading.jsx'
 import useApiResource from '../hooks/useApiResource.js'
 import { apiRequest, getCsrfToken } from '../services/api.js'
+import { roomImageUrl } from '../services/roomImage.js'
 import { bookingDate, bookingMoney } from '../services/bookingFormat.js'
 
 function Checkout({ selection, customerId }) {
@@ -95,6 +96,7 @@ function Checkout({ selection, customerId }) {
       <section className="section booking-layout">
         <aside className="card booking-panel booking-summary" aria-labelledby="stay-summary">
           <h2 id="stay-summary">Your stay</h2>
+          {quote.room_image && <img className="booking-room-image" src={roomImageUrl(quote.room_image)} alt={'Room ' + room.number} />}
           <p className="booking-room">Room {room.number} · {room.type}</p>
           <dl className="booking-list">
             <div><dt>Check-in</dt><dd>{bookingDate(stay.check_in)}</dd></div>

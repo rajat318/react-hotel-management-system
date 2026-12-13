@@ -180,12 +180,12 @@ INSERT INTO settings (setting_key, setting_value) VALUES
 ('hotel_address', '');
 
 CREATE TABLE room_images (room_id INT PRIMARY KEY, filename VARCHAR(64) UNIQUE NOT NULL, content MEDIUMBLOB NOT NULL, FOREIGN KEY(room_id) REFERENCES rooms(id) ON DELETE CASCADE) ENGINE=InnoDB;
-UPDATE rooms SET image='room_1775927827_5210.jpg' WHERE room_number='101';
-UPDATE rooms SET image='room_1775927827_5210.jpg' WHERE room_number='102';
-UPDATE rooms SET image='room_1775937790_7389.jpeg' WHERE room_number='201';
-UPDATE rooms SET image='room_1775937790_7389.jpeg' WHERE room_number='202';
-UPDATE rooms SET image='room_1775937800_1086.jpeg' WHERE room_number='301';
-UPDATE rooms SET image='room_1775937817_8067.jpeg' WHERE room_number='401';
+UPDATE rooms SET image='room-101.webp' WHERE room_number='101';
+UPDATE rooms SET image='room-102.webp' WHERE room_number='102';
+UPDATE rooms SET image='room-201.webp' WHERE room_number='201';
+UPDATE rooms SET image='room-202.webp' WHERE room_number='202';
+UPDATE rooms SET image='room-301.webp' WHERE room_number='301';
+UPDATE rooms SET image='room-401.webp' WHERE room_number='401';
 UPDATE facilities SET image='swimming-pool.jpg' WHERE id=1;
 UPDATE facilities SET image='spa-wellness.jpg' WHERE id=2;
 UPDATE facilities SET image='restaurant.jpg' WHERE id=3;

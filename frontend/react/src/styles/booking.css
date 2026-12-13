@@ -16,6 +16,7 @@
 .booking-panel h2 { margin-bottom: var(--customer-space-2); }
 .booking-summary { grid-column: 2; grid-row: 1; }
 .booking-form { grid-column: 1; grid-row: 1; }
+.booking-room-image { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 10px; }
 .booking-room { font-weight: 700; }
 .booking-panel .btn-outline,
 .booking-state .btn-outline,

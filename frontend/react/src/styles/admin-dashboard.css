@@ -111,6 +111,7 @@
 .management-actions .btn-outline, .management-pagination .btn-outline { margin: 0; }
 .management-type-picker { width: min(100%, 16rem); }
 .management-upload { display: grid; justify-items: start; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.25rem; }
+.management-room-thumbnail { display: block; width: 80px; height: 50px; border-radius: 6px; object-fit: cover; margin-bottom: 4px; }
 .management-room-image { max-width: 180px; max-height: 110px; object-fit: cover; border-radius: 8px; }
 .management-link { color: #273d68; text-decoration: underline; }
 .management-editor .alert { margin-bottom: 1rem; }

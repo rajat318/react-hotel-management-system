@@ -105,7 +105,10 @@ export default function AdminRoomsPage() {
     <ManagementTable list={list} label="Rooms" empty="No rooms match these filters."
       columns={['Room', 'Type', 'Nightly rate', 'Capacity', 'Status', 'Actions']}>
       {(room) => <tr key={room.id}>
-        <th scope="row">{room.room_number}</th><td>{room.type_name ?? 'Unassigned'}</td>
+        <th scope="row">
+          {room.image && <img className="management-room-thumbnail" src={roomImageUrl(room.image)} loading="lazy" alt="" />}
+          {room.room_number}
+        </th><td>{room.type_name ?? 'Unassigned'}</td>
         <td>{bookingMoney(room.price_per_night)}</td><td>{room.capacity}</td>
         <td>{roomStatuses.find(([status]) => status === room.status)?.[1] ?? 'Unknown'}</td>
         <td><div className="management-actions">

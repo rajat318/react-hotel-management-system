@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 // Only execute the audited version of aiven.sql. Review changes before updating.
 const reviewed =
-  'f20659b19f5a89030b393c766f841a631c4f1713780d03b591120542ab78740c'
+  '6bf24e6e9d8e1576a9981dd518ae134f60665bd6a9dc3be1f9af1dec28f5d5fd'
 const counts = { room_types: 4, rooms: 6, facilities: 8, settings: 5 }
 
 function requireCheck(ok, code) {
